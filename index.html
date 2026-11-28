@@ -1,0 +1,2073 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>FB Image Lab — مختبر خدع وحماية صور فيسبوك</title>
+  <style>
+/* FB Image Lab v2.0 — Mobile-First Dark Forensic UI */
+:root {
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-2: #1e293b;
+  --border: #334155;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --accent: #38bdf8;
+  --accent-2: #10b981;
+  --warn: #f59e0b;
+  --danger: #ef4444;
+  --radius: 14px;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+  line-height: 1.5;
+  overflow-x: hidden;
+}
+
+.app-shell {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 12px 12px 64px;
+}
+
+/* Header */
+.top-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 16px;
+  background: linear-gradient(135deg, #0f172a, #172554);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin-bottom: 12px;
+}
+
+.brand h1 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.brand p {
+  margin: 2px 0 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  background: rgba(56, 189, 248, 0.16);
+  color: var(--accent);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+}
+
+/* Compact Report Dock (Always Visible Near Top) */
+.report-dock {
+  background: #0f172a;
+  border: 1px solid rgba(16, 185, 129, 0.45);
+  border-radius: var(--radius);
+  padding: 12px;
+  margin-bottom: 12px;
+}
+
+.report-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.report-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--accent-2);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.token-pill {
+  font-size: 0.72rem;
+  background: rgba(16, 185, 129, 0.15);
+  color: #6ee7b7;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.report-code {
+  width: 100%;
+  background: #020617;
+  color: #a7f3d0;
+  border: 1px solid #1e293b;
+  border-radius: 10px;
+  padding: 10px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.76rem;
+  direction: ltr;
+  text-align: left;
+  resize: none;
+  min-height: 54px;
+  word-break: break-all;
+}
+
+/* Navigation Tabs */
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.tab-btn {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  padding: 10px 8px;
+  border-radius: 12px;
+  font-weight: 700;
+  font-size: 0.84rem;
+  cursor: pointer;
+  transition: 0.15s ease;
+}
+
+.tab-btn.active {
+  background: rgba(56, 189, 248, 0.16);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.tab-panel {
+  display: none;
+}
+
+.tab-panel.active {
+  display: block;
+}
+
+/* Cards & Grids */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+  margin-bottom: 12px;
+}
+
+.card-title {
+  margin: 0 0 10px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+.grid-3 {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+@media (min-width: 760px) {
+  .grid-2 {
+    grid-template-columns: 1fr 1fr;
+  }
+  .grid-3 {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* Upload Dropzones */
+.upload-box {
+  position: relative;
+  border: 2px dashed #475569;
+  border-radius: 12px;
+  padding: 14px;
+  text-align: center;
+  background: rgba(30, 41, 59, 0.45);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.upload-box:hover, .upload-box.has-file {
+  border-color: var(--accent);
+  background: rgba(56, 189, 248, 0.08);
+}
+
+.upload-box input[type="file"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
+}
+
+.upload-label {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #fff;
+}
+
+.upload-sub {
+  font-size: 0.74rem;
+  color: var(--muted);
+  margin-top: 3px;
+}
+
+/* Form Controls */
+.controls-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+@media (min-width: 640px) {
+  .controls-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.field label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+
+.field label span.val {
+  color: var(--accent);
+  font-family: ui-monospace, monospace;
+}
+
+.field input[type="text"],
+.field select {
+  width: 100%;
+  background: #0f172a;
+  color: #fff;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 9px 10px;
+  font-size: 0.88rem;
+}
+
+.field input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+  height: 24px;
+}
+
+.check-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.check-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.check-item input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent-2);
+}
+
+/* Buttons */
+.btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.btn {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: #fff;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-height: 42px;
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+.btn-primary {
+  background: #0284c7;
+  border-color: #38bdf8;
+}
+
+.btn-success {
+  background: #059669;
+  border-color: #34d399;
+}
+
+.btn-warn {
+  background: #b45309;
+  border-color: #f59e0b;
+}
+
+.btn-sm {
+  padding: 6px 10px;
+  min-height: 34px;
+  font-size: 0.78rem;
+  flex: 0 1 auto;
+}
+
+/* Stage Cards & Images */
+.stage-card {
+  background: #0f172a;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.stage-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.stage-img-wrap {
+  width: 100%;
+  background: #020617;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid #1e293b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 180px;
+}
+
+.stage-img-wrap img {
+  width: 100%;
+  height: auto;
+  display: block;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.metrics-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.72rem;
+  font-family: ui-monospace, monospace;
+}
+
+.metric-chip {
+  background: #1e293b;
+  color: #cbd5e1;
+  padding: 3px 7px;
+  border-radius: 6px;
+}
+
+.metric-chip.good { color: #6ee7b7; background: rgba(16, 185, 129, 0.14); }
+.metric-chip.bad { color: #fca5a5; background: rgba(239, 68, 68, 0.14); }
+
+/* Scroll Simulator */
+.scroll-viewport {
+  height: 430px;
+  overflow-y: auto;
+  background: #020617;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.fb-mock-post {
+  max-width: 540px;
+  margin: 0 auto 24px;
+  background: #18191a;
+  border: 1px solid #2e3033;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.fb-mock-head {
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.82rem;
+  border-bottom: 1px solid #2e3033;
+}
+
+.fb-mock-post img {
+  width: 100%;
+  display: block;
+  image-rendering: auto;
+}
+
+.spacer-feed {
+  height: 180px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #475569;
+  font-size: 0.8rem;
+  border: 1px dashed #1e293b;
+  border-radius: 10px;
+  margin-bottom: 20px;
+}
+
+/* Sweep Table */
+.table-wrap {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.78rem;
+  font-family: ui-monospace, monospace;
+}
+
+th, td {
+  padding: 8px 6px;
+  border-bottom: 1px solid #1e293b;
+  text-align: center;
+}
+
+th {
+  color: var(--muted);
+  font-family: system-ui, sans-serif;
+  background: #0f172a;
+}
+
+tr.best-row {
+  background: rgba(16, 185, 129, 0.14);
+  color: #a7f3d0;
+  font-weight: 700;
+}
+
+/* Toast Notification */
+.toast {
+  position: fixed;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%) translateY(80px);
+  background: #0f172a;
+  color: #fff;
+  border: 1px solid var(--accent-2);
+  padding: 10px 16px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  z-index: 9999;
+  opacity: 0;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+  pointer-events: none;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+}
+
+.toast.show {
+  transform: translateX(-50%) translateY(0);
+  opacity: 1;
+}
+
+/* Fullscreen Save Modal */
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 6, 23, 0.92);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 9000;
+}
+
+.modal.open {
+  display: flex;
+}
+
+.modal-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  max-width: 560px;
+  width: 100%;
+  padding: 14px;
+  max-height: 92vh;
+  overflow-y: auto;
+}
+
+.modal-box img {
+  width: 100%;
+  border-radius: 10px;
+  border: 1px solid #334155;
+  display: block;
+  margin: 10px 0;
+}
+
+.note-box {
+  background: rgba(56, 189, 248, 0.08);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  border-radius: 10px;
+  padding: 10px;
+  font-size: 0.78rem;
+  color: #cbd5e1;
+}
+
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="top-header">
+      <div class="brand">
+        <h1>FB Image Lab <span class="badge">v2.0 PWA</span></h1>
+        <p>مختبر خدع السكرول البصرية، فحص ضغط فيسبوك الحقيقي، والحفظ المباشر للموبايل</p>
+      </div>
+      <div class="badge" id="statusLine">جاهز</div>
+    </header>
+
+    <!-- Ultra-Compact Token-Saving Report Dock -->
+    <section class="report-dock">
+      <div class="report-head">
+        <div class="report-title">
+          كود التقرير المضغوط (للإرسال في الشات)
+          <span class="token-pill" id="tokenCount">~60 tokens</span>
+        </div>
+        <button class="btn btn-success btn-sm" id="btnCopyReport">نسخ الكود</button>
+      </div>
+      <textarea class="report-code" id="reportCode" readonly rows="2"></textarea>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="lab">1. المختبر والتوليد</button>
+      <button class="tab-btn" data-tab="scroll">2. محاكي السكرول</button>
+      <button class="tab-btn" data-tab="real">3. الفحص الحقيقي (فيسبوك)</button>
+    </nav>
+
+    <!-- TAB 1: Generator & Simulator -->
+    <section class="tab-panel active" id="tab-lab">
+      <div class="card">
+        <div class="card-title">
+          <span>رفع صورتك وإعدادات الخدعة والحماية</span>
+        </div>
+
+        <div class="upload-box" id="baseUploadBox" style="margin-bottom: 12px;">
+          <input type="file" id="baseImageInput" accept="image/*" />
+          <div class="upload-label">اضغط هنا لاختيار صورة من الاستوديو (أو اتركه للتجربة على التصميم الجاهز)</div>
+          <div class="upload-sub" id="baseUploadSub">يتم معالجة الصورة محلياً 100% داخل جهازك</div>
+        </div>
+
+        <div class="controls-grid">
+          <div class="field">
+            <label>نوع الخدعة البصرية</label>
+            <select id="trickMode">
+              <option value="scroll">كشف الحركة بالسكرول (أفقي × رأسي)</option>
+              <option value="moire">تداخل Moiré (عكس طور الموجة)</option>
+              <option value="hybrid">صورة هجينة (Hybrid High/Low Freq)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>الكلمة المخفية (عربي أو إنجليزي)</label>
+            <input type="text" id="secretText" value="الأصلي" maxlength="24" />
+          </div>
+          <div class="field">
+            <label>مقاس التردد (Pitch) <span class="val" id="pitchVal">2px</span></label>
+            <input type="range" id="pitchRange" min="1" max="6" step="1" value="2" />
+          </div>
+          <div class="field">
+            <label>قوة التأثير <span class="val" id="strengthVal">42%</span></label>
+            <input type="range" id="strengthRange" min="10" max="85" step="1" value="42" />
+          </div>
+          <div class="field">
+            <label>اسم التوقيع الرقمي / العلامة المائية</label>
+            <input type="text" id="sigTag" value="ALBER-OPBR" maxlength="12" />
+          </div>
+        </div>
+
+        <div class="check-row">
+          <label class="check-item"><input type="checkbox" id="repeatMask" /> تكرار الكلمة المخفية</label>
+          <label class="check-item"><input type="checkbox" id="tiledWm" /> علامة مائية شبكية شفافة (Anti-AI)</label>
+          <label class="check-item"><input type="checkbox" id="embedSig" checked /> زرع توقيع رقمي مخفي بالبكسلات</label>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-primary" id="btnApply">تطبيق وتحديث</button>
+          <button class="btn btn-success" id="btnSaveNative">حفظ PNG 1:1 (موبايل / كمبيوتر)</button>
+          <button class="btn" id="btnCopyImg">نسخ الصورة</button>
+          <button class="btn" id="btnOpenModal">عرض كامل</button>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-warn" id="btnSweep">فحص تلقائي (Auto-Sweep 1–6px)</button>
+          <button class="btn" id="btnToggleBlur">محاكاة لحظة السكرول (Motion Blur 24px)</button>
+        </div>
+      </div>
+
+      <!-- 3-Stage Visual Comparison -->
+      <div class="grid-3">
+        <div class="stage-card">
+          <div class="stage-head"><span>1. الأصلية (PNG 1:1)</span></div>
+          <div class="stage-img-wrap"><img id="imgS0" alt="Original PNG" /></div>
+          <div class="metrics-row" id="metaS0"></div>
+        </div>
+        <div class="stage-card">
+          <div class="stage-head"><span>2. الرفعة الأولى (FB Q80)</span></div>
+          <div class="stage-img-wrap"><img id="imgS1" alt="FB Upload 1" /></div>
+          <div class="metrics-row" id="metaS1"></div>
+        </div>
+        <div class="stage-card">
+          <div class="stage-head"><span>3. السارق (0.73x + Q58)</span></div>
+          <div class="stage-img-wrap"><img id="imgS2" alt="Thief Reupload" /></div>
+          <div class="metrics-row" id="metaS2"></div>
+        </div>
+      </div>
+
+      <!-- Auto-Sweep Calibration Table -->
+      <div class="card" style="margin-top: 12px;">
+        <div class="card-title"><span>نتائج المعايرة التلقائية (Auto-Sweep 1px – 6px)</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Pitch</th>
+                <th>الأصلية SVS</th>
+                <th>فيسبوك 1 SVS</th>
+                <th>السارق SVS</th>
+                <th>الفجوة (Gap)</th>
+                <th>بقاء التردد HFR</th>
+              </tr>
+            </thead>
+            <tbody id="sweepBody">
+              <tr><td colspan="6" style="color:#94a3b8;">اضغط "فحص تلقائي" لمعرفة أفضل مقاس لصورتك</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: Live Scroll Simulator -->
+    <section class="tab-panel" id="tab-scroll">
+      <div class="card">
+        <div class="card-title">
+          <span>اختبار السكرول المباشر (الأصلي مقابل السارق)</span>
+          <button class="btn btn-primary btn-sm" id="btnAutoScroll">تشغيل سكرول تلقائي سريع</button>
+        </div>
+        <div class="note-box" style="margin-bottom: 10px;">
+          مرّر بإصبعك بسرعة لأعلى ولأسفل داخل الصندوق أو اضغط <b>تشغيل سكرول تلقائي سريع</b> لملاحظة ظهور الكلمة في البوست الأصلي ومقارنتها ببوست السارق.
+        </div>
+        <div class="scroll-viewport" id="scrollViewport">
+          <div class="spacer-feed">اسكرول لأسفل سريعاً لمشاهدة التأثير ↓</div>
+          <div class="fb-mock-post">
+            <div class="fb-mock-head">
+              <strong>البوست الأصلي (جودة 1:1)</strong>
+              <span class="badge">ORIGINAL</span>
+            </div>
+            <img id="simFeedOrig" alt="Original Feed Post" />
+          </div>
+          <div class="spacer-feed">واصل السكرول للمقارنة مع نسخة السارق ↓</div>
+          <div class="fb-mock-post">
+            <div class="fb-mock-head">
+              <strong>نسخة السارق (سكرين شوت 0.73x + إعادة رفع)</strong>
+              <span class="badge" style="color:#fca5a5;border-color:#ef4444;">REUPLOAD</span>
+            </div>
+            <img id="simFeedThief" alt="Thief Feed Post" />
+          </div>
+          <div class="spacer-feed">اسكرول لأعلى سريعاً ↑</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: Real Facebook Forensic Comparison -->
+    <section class="tab-panel" id="tab-real">
+      <div class="card">
+        <div class="card-title"><span>فحص صورك الحقيقية من فيسبوك (Real Forensic Diff)</span></div>
+        <div class="note-box" style="margin-bottom: 12px;">
+          احفظ الصورة الأصلية من التاب الأول، ارفعها على أكونت تيست في فيسبوك، ثم حمّلها من فيسبوك (وخذها سكرين شوت لو حابب) وارفعهم هنا لقياس التدمير الحقيقي وتوليد كود التقرير.
+        </div>
+
+        <div class="grid-3">
+          <div class="upload-box" id="realOrigBox">
+            <input type="file" id="realOrigInput" accept="image/*" />
+            <div class="upload-label">1. الأصلية (قبل الرفع)</div>
+            <div class="upload-sub" id="realOrigSub">مطلوب</div>
+          </div>
+          <div class="upload-box" id="realFb1Box">
+            <input type="file" id="realFb1Input" accept="image/*" />
+            <div class="upload-label">2. بعد الرفعة الأولى من فيسبوك</div>
+            <div class="upload-sub" id="realFb1Sub">مطلوب</div>
+          </div>
+          <div class="upload-box" id="realFb2Box">
+            <input type="file" id="realFb2Input" accept="image/*" />
+            <div class="upload-label">3. السكرين شوت / إعادة الرفع</div>
+            <div class="upload-sub" id="realFb2Sub">اختياري</div>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-success" id="btnRunRealDiff">تشغيل الفحص الحقيقي وتوليد كود التقرير</button>
+        </div>
+
+        <div class="note-box" id="sigResultBox" style="margin-top: 10px;">
+          نتيجة فحص التوقيع الرقمي المخفي ستظهر هنا بعد تشغيل الفحص.
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="stage-card">
+          <div class="stage-head"><span>خريطة فروقات فيسبوك (الأصلية × الرفعة 1 — ×5)</span></div>
+          <div class="stage-img-wrap"><img id="heat1" alt="Heatmap 1" /></div>
+          <div class="metrics-row" id="realMeta1"></div>
+        </div>
+        <div class="stage-card">
+          <div class="stage-head"><span>خريطة فروقات السارق (الأصلية × الرفعة 2 — ×5)</span></div>
+          <div class="stage-img-wrap"><img id="heat2" alt="Heatmap 2" /></div>
+          <div class="metrics-row" id="realMeta2"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Fullscreen Save Modal -->
+  <div class="modal" id="saveModal">
+    <div class="modal-box">
+      <div class="card-title">
+        <span>عرض كامل الدقة (PNG 1:1)</span>
+        <button class="btn btn-sm" id="btnCloseModal">إغلاق</button>
+      </div>
+      <img id="modalImg" alt="Full resolution preview" />
+      <div class="note-box">
+        على GitHub Pages استخدم زر <b>حفظ PNG 1:1</b> الرئيسي لحفظ الصورة مباشرة في الاستوديو عبر قائمة المشاركة بدون تداخل ميزة النص الحي.
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+/* js/tricks.js — Core Pixel Processing, Optical Traps & Ownership Signatures */
+window.FBTricks = (function () {
+  "use strict";
+
+  function clamp(v) {
+    return v < 0 ? 0 : v > 255 ? 255 : v;
+  }
+
+  function createCanvas(w, h) {
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    return c;
+  }
+
+  /**
+   * Generates a rich high-detail synthetic test artwork when user hasn't uploaded an image.
+   */
+  function generateDemoBase(size = 960) {
+    const c = createCanvas(size, size);
+    const ctx = c.getContext("2d");
+
+    // Deep cyberpunk gradient backdrop
+    const grad = ctx.createLinearGradient(0, 0, size, size);
+    grad.addColorStop(0, "#0f172a");
+    grad.addColorStop(0.45, "#1e1b4b");
+    grad.addColorStop(1, "#083344");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, size, size);
+
+    // Subtle geometric tech grid & glow orbs
+    for (let i = 0; i < 6; i++) {
+      const gx = ((i * 197 + 120) % size);
+      const gy = ((i * 251 + 140) % size);
+      const rg = ctx.createRadialGradient(gx, gy, 10, gx, gy, size * 0.32);
+      rg.addColorStop(0, i % 2 === 0 ? "rgba(56,189,248,0.28)" : "rgba(168,85,247,0.25)");
+      rg.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = rg;
+      ctx.fillRect(0, 0, size, size);
+    }
+
+    // Fine texture grid for realistic visual complexity
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.14)";
+    ctx.lineWidth = 1;
+    const step = Math.max(24, Math.floor(size / 24));
+    for (let x = 0; x < size; x += step) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, size);
+      ctx.stroke();
+    }
+    for (let y = 0; y < size; y += step) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(size, y);
+      ctx.stroke();
+    }
+
+    // Center emblem
+    ctx.save();
+    ctx.translate(size / 2, size / 2);
+    ctx.strokeStyle = "rgba(56,189,248,0.45)";
+    ctx.lineWidth = Math.max(3, size * 0.005);
+    ctx.beginPath();
+    ctx.arc(0, 0, size * 0.28, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = "rgba(16,185,129,0.35)";
+    ctx.beginPath();
+    ctx.arc(0, 0, size * 0.22, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    return c;
+  }
+
+  /**
+   * Scales an uploaded Image to a target max dimension while preserving aspect ratio (even dims).
+   */
+  function normalizeSourceImage(img, maxDim = 1080) {
+    let w = img.naturalWidth || img.width;
+    let h = img.naturalHeight || img.height;
+    if (Math.max(w, h) > maxDim) {
+      const ratio = maxDim / Math.max(w, h);
+      w = Math.round(w * ratio);
+      h = Math.round(h * ratio);
+    }
+    // Keep dimensions divisible by 16 for clean block alignment
+    w = Math.max(256, Math.floor(w / 16) * 16);
+    h = Math.max(256, Math.floor(h / 16) * 16);
+    const c = createCanvas(w, h);
+    const ctx = c.getContext("2d");
+    ctx.drawImage(img, 0, 0, w, h);
+    return c;
+  }
+
+  /**
+   * Renders a binary text mask (Float32Array 0..1) centered or tiled.
+   */
+  function buildTextMask(w, h, text, repeat = false) {
+    const c = createCanvas(w, h);
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, w, h);
+
+    const safeText = (text || "الأصلي").trim();
+    ctx.fillStyle = "#fff";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    if (repeat) {
+      const fSize = Math.max(42, Math.floor(w / 8.5));
+      ctx.font = `900 ${fSize}px system-ui, "Segoe UI", Tahoma, Arial, sans-serif`;
+      const rows = 3;
+      const cols = 2;
+      for (let r = 0; r < rows; r++) {
+        for (let col = 0; col < cols; col++) {
+          const cx = ((col + 0.5) / cols) * w;
+          const cy = ((r + 0.5) / rows) * h;
+          ctx.fillText(safeText, cx, cy);
+        }
+      }
+    } else {
+      let fSize = Math.floor(w * 0.22);
+      ctx.font = `900 ${fSize}px system-ui, "Segoe UI", Tahoma, Arial, sans-serif`;
+      let measured = ctx.measureText(safeText).width;
+      if (measured > w * 0.84) {
+        fSize = Math.max(36, Math.floor(fSize * ((w * 0.84) / measured)));
+        ctx.font = `900 ${fSize}px system-ui, "Segoe UI", Tahoma, Arial, sans-serif`;
+      }
+      ctx.fillText(safeText, w / 2, h / 2);
+    }
+
+    const data = ctx.getImageData(0, 0, w, h).data;
+    const mask = new Float32Array(w * h);
+    for (let i = 0; i < w * h; i++) {
+      mask[i] = data[i * 4] > 127 ? 1 : 0;
+    }
+    return mask;
+  }
+
+  /**
+   * Fast separable box blur for Hybrid Low-Pass separation.
+   */
+  function boxBlurRGB(src, w, h, radius) {
+    const tmp = new Float32Array(w * h * 3);
+    const out = new Float32Array(w * h * 3);
+    const r = Math.max(1, Math.floor(radius));
+
+    // Horizontal pass
+    for (let y = 0; y < h; y++) {
+      let rSum = 0, gSum = 0, bSum = 0;
+      const rowOff = y * w;
+      for (let x = -r; x <= r; x++) {
+        const cx = Math.min(w - 1, Math.max(0, x));
+        const idx = (rowOff + cx) * 4;
+        rSum += src[idx];
+        gSum += src[idx + 1];
+        bSum += src[idx + 2];
+      }
+      const div = 2 * r + 1;
+      for (let x = 0; x < w; x++) {
+        const oIdx = (rowOff + x) * 3;
+        tmp[oIdx] = rSum / div;
+        tmp[oIdx + 1] = gSum / div;
+        tmp[oIdx + 2] = bSum / div;
+
+        const addX = Math.min(w - 1, x + r + 1);
+        const remX = Math.max(0, x - r);
+        const aIdx = (rowOff + addX) * 4;
+        const mIdx = (rowOff + remX) * 4;
+        rSum += src[aIdx] - src[mIdx];
+        gSum += src[aIdx + 1] - src[mIdx + 1];
+        bSum += src[aIdx + 2] - src[mIdx + 2];
+      }
+    }
+
+    // Vertical pass
+    for (let x = 0; x < w; x++) {
+      let rSum = 0, gSum = 0, bSum = 0;
+      for (let y = -r; y <= r; y++) {
+        const cy = Math.min(h - 1, Math.max(0, y));
+        const idx = (cy * w + x) * 3;
+        rSum += tmp[idx];
+        gSum += tmp[idx + 1];
+        bSum += tmp[idx + 2];
+      }
+      const div = 2 * r + 1;
+      for (let y = 0; y < h; y++) {
+        const oIdx = (y * w + x) * 3;
+        out[oIdx] = rSum / div;
+        out[oIdx + 1] = gSum / div;
+        out[oIdx + 2] = bSum / div;
+
+        const addY = Math.min(h - 1, y + r + 1);
+        const remY = Math.max(0, y - r);
+        const aIdx = (addY * w + x) * 3;
+        const mIdx = (remY * w + x) * 3;
+        rSum += tmp[aIdx] - tmp[mIdx];
+        gSum += tmp[aIdx + 1] - tmp[mIdx + 1];
+        bSum += tmp[aIdx + 2] - tmp[mIdx + 2];
+      }
+    }
+    return out;
+  }
+
+  /**
+   * Embeds a robust redundant ownership signature into 16x16 block luminance differences.
+   * Survives mild JPEG compression significantly better than 1-bit LSB.
+   */
+  function embedBlockSignature(imgData, w, h, tag = "ALBER-OPBR") {
+    const cleanTag = (tag || "ALBER-OPBR").slice(0, 12).padEnd(12, " ");
+    const payload = "FB!" + cleanTag; // 15 bytes = 120 bits
+    const bits = [];
+    for (let i = 0; i < payload.length; i++) {
+      const code = payload.charCodeAt(i) & 0xff;
+      for (let b = 7; b >= 0; b--) {
+        bits.push((code >> b) & 1);
+      }
+    }
+
+    const bxCount = Math.floor(w / 16);
+    const byCount = Math.floor(h / 16);
+    const totalBlocks = bxCount * byCount;
+    if (totalBlocks < bits.length) return;
+
+    const delta = 5.5; // Subtle differential shift between top-half and bottom-half of each 16x16 block
+    const d = imgData.data;
+
+    for (let bIdx = 0; bIdx < totalBlocks; bIdx++) {
+      const bit = bits[bIdx % bits.length];
+      const bx = (bIdx % bxCount) * 16;
+      const by = Math.floor(bIdx / bxCount) * 16;
+
+      // Compare current top-half vs bottom-half luminance mean
+      let topSum = 0, botSum = 0;
+      for (let y = 0; y < 16; y++) {
+        for (let x = 0; x < 16; x++) {
+          const idx = ((by + y) * w + (bx + x)) * 4;
+          const lum = 0.299 * d[idx] + 0.587 * d[idx + 1] + 0.114 * d[idx + 2];
+          if (y < 8) topSum += lum;
+          else botSum += lum;
+        }
+      }
+      const diff = (topSum - botSum) / 128; // mean(top) - mean(bot)
+      const target = bit === 1 ? delta : -delta;
+      const needed = target - diff;
+
+      // Only nudge gently if natural difference is not already strongly on the right side
+      const adjust = Math.max(-9, Math.min(9, needed * 0.55));
+      for (let y = 0; y < 16; y++) {
+        const sign = y < 8 ? 1 : -1;
+        for (let x = 0; x < 16; x++) {
+          const idx = ((by + y) * w + (bx + x)) * 4;
+          const shift = sign * adjust;
+          d[idx] = clamp(d[idx] + shift);
+          d[idx + 1] = clamp(d[idx + 1] + shift);
+          d[idx + 2] = clamp(d[idx + 2] + shift);
+        }
+      }
+    }
+  }
+
+  /**
+   * Attempts to extract the redundant block signature from any image canvas.
+   */
+  function extractBlockSignature(canvas) {
+    const w = canvas.width;
+    const h = canvas.height;
+    const d = canvas.getContext("2d").getImageData(0, 0, w, h).data;
+    const bxCount = Math.floor(w / 16);
+    const byCount = Math.floor(h / 16);
+    const totalBlocks = bxCount * byCount;
+    const bitLen = 120; // 15 chars
+    if (totalBlocks < bitLen) return { found: false, text: "", confidence: 0 };
+
+    const votes = new Float32Array(bitLen);
+    const counts = new Float32Array(bitLen);
+
+    for (let bIdx = 0; bIdx < totalBlocks; bIdx++) {
+      const slot = bIdx % bitLen;
+      const bx = (bIdx % bxCount) * 16;
+      const by = Math.floor(bIdx / bxCount) * 16;
+      let topSum = 0, botSum = 0;
+      for (let y = 0; y < 16; y++) {
+        for (let x = 0; x < 16; x++) {
+          const idx = ((by + y) * w + (bx + x)) * 4;
+          const lum = 0.299 * d[idx] + 0.587 * d[idx + 1] + 0.114 * d[idx + 2];
+          if (y < 8) topSum += lum;
+          else botSum += lum;
+        }
+      }
+      const diff = (topSum - botSum) / 128;
+      votes[slot] += diff > 0 ? 1 : -1;
+      counts[slot] += 1;
+    }
+
+    let chars = "";
+    let agreeSum = 0;
+    for (let i = 0; i < 15; i++) {
+      let byteVal = 0;
+      for (let b = 0; b < 8; b++) {
+        const slot = i * 8 + b;
+        const bit = votes[slot] >= 0 ? 1 : 0;
+        byteVal = (byteVal << 1) | bit;
+        agreeSum += Math.abs(votes[slot]) / Math.max(1, counts[slot]);
+      }
+      chars += String.fromCharCode(byteVal);
+    }
+
+    const confidence = Math.round((agreeSum / bitLen) * 100);
+    const found = chars.startsWith("FB!");
+    return {
+      found,
+      text: found ? chars.slice(3).trim() : "",
+      confidence
+    };
+  }
+
+  /**
+   * Applies an optional subtle Anti-AI tiled diagonal watermark overlay.
+   */
+  function applyTiledWatermark(ctx, w, h, label, opacity = 0.14) {
+    const text = (label || "ALBER OPBR").trim();
+    ctx.save();
+    ctx.globalAlpha = opacity;
+    ctx.fillStyle = "#ffffff";
+    ctx.strokeStyle = "rgba(0,0,0,0.65)";
+    ctx.lineWidth = 1.5;
+    const fSize = Math.max(18, Math.floor(w / 28));
+    ctx.font = `700 ${fSize}px system-ui, sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    ctx.translate(w / 2, h / 2);
+    ctx.rotate((-26 * Math.PI) / 180);
+    const span = Math.hypot(w, h);
+    const stepX = Math.max(180, fSize * 8.5);
+    const stepY = Math.max(95, fSize * 4.2);
+
+    for (let y = -span / 2; y <= span / 2; y += stepY) {
+      const offset = (Math.round(y / stepY) % 2) * (stepX / 2);
+      for (let x = -span / 2; x <= span / 2; x += stepX) {
+        ctx.strokeText(text, x + offset, y);
+        ctx.fillText(text, x + offset, y);
+      }
+    }
+    ctx.restore();
+  }
+
+  /**
+   * Main generator: applies selected optical trick + optional practical layers.
+   */
+  function renderProtectedImage(baseCanvas, opts) {
+    const w = baseCanvas.width;
+    const h = baseCanvas.height;
+    const outCanvas = createCanvas(w, h);
+    const ctx = outCanvas.getContext("2d");
+    ctx.drawImage(baseCanvas, 0, 0);
+
+    const imgData = ctx.getImageData(0, 0, w, h);
+    const d = imgData.data;
+
+    const mode = opts.mode || "scroll";
+    const pitch = Math.max(1, Number(opts.pitch) || 2);
+    const strength = Math.max(5, Math.min(90, Number(opts.strength) || 40)) / 100;
+    const text = opts.text || "الأصلي";
+    const repeat = Boolean(opts.repeat);
+
+    const mask = buildTextMask(w, h, text, repeat);
+
+    if (mode === "scroll") {
+      // Horizontal stripes in background vs Vertical stripes inside text mask
+      // During vertical scroll, horizontal stripes blur into gray while vertical stripes persist sharply
+      const amp = 115 * strength;
+      for (let y = 0; y < h; y++) {
+        const horiz = (Math.floor(y / pitch) % 2 === 0) ? 1 : -1;
+        for (let x = 0; x < w; x++) {
+          const i = y * w + x;
+          const idx = i * 4;
+          const vert = (Math.floor(x / pitch) % 2 === 0) ? 1 : -1;
+          const wave = mask[i] > 0.5 ? vert : horiz;
+          const delta = wave * amp;
+          d[idx] = clamp(d[idx] + delta);
+          d[idx + 1] = clamp(d[idx + 1] + delta);
+          d[idx + 2] = clamp(d[idx + 2] + delta);
+        }
+      }
+    } else if (mode === "moire") {
+      // Diagonal sine-wave with 180-degree phase flip inside text mask
+      const period = Math.max(2, pitch * 2);
+      const amp = 75 * strength;
+      const k = (2 * Math.PI) / period;
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const i = y * w + x;
+          const idx = i * 4;
+          let wave = Math.sin(k * (x + y));
+          if (mask[i] > 0.5) wave = -wave;
+          const delta = wave * amp;
+          d[idx] = clamp(d[idx] + delta);
+          d[idx + 1] = clamp(d[idx + 1] + delta);
+          d[idx + 2] = clamp(d[idx + 2] + delta);
+        }
+      }
+    } else if (mode === "hybrid") {
+      // Low-pass silhouette text + boosted high-pass original details
+      const blurRad = Math.max(4, Math.min(18, Math.round(pitch * 3)));
+      const lowBase = boxBlurRGB(d, w, h, blurRad);
+      const factor = 0.55 * strength;
+      for (let i = 0; i < w * h; i++) {
+        const idx = i * 4;
+        const lIdx = i * 3;
+        const m = mask[i];
+        for (let c = 0; c < 3; c++) {
+          const orig = d[idx + c];
+          const low = lowBase[lIdx + c];
+          const high = orig - low;
+          const tintedLow = low * (1 - factor * m);
+          d[idx + c] = clamp(tintedLow + high * 1.45);
+        }
+      }
+    }
+
+    if (opts.embedSig) {
+      embedBlockSignature(imgData, w, h, opts.sigTag || "ALBER-OPBR");
+    }
+
+    ctx.putImageData(imgData, 0, 0);
+
+    if (opts.tiledWatermark) {
+      applyTiledWatermark(ctx, w, h, opts.wmText || opts.sigTag || "ALBER OPBR", 0.14);
+    }
+
+    return { canvas: outCanvas, mask };
+  }
+
+  return {
+    createCanvas,
+    generateDemoBase,
+    normalizeSourceImage,
+    buildTextMask,
+    renderProtectedImage,
+    extractBlockSignature
+  };
+})();
+
+  </script>
+  <script>
+/* js/analyzer.js — FB Compression Pipeline Simulator, Scroll SVS Metric, Auto-Sweep & Real 3-Image Forensic Diff */
+window.FBAnalyzer = (function () {
+  "use strict";
+
+  function canvasToBlob(canvas, type = "image/png", quality = 0.92) {
+    return new Promise((resolve) => {
+      canvas.toBlob((blob) => resolve(blob), type, quality);
+    });
+  }
+
+  function blobToImage(blob) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(blob);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        resolve(img);
+      };
+      img.onerror = (e) => {
+        URL.revokeObjectURL(url);
+        reject(e);
+      };
+      img.src = url;
+    });
+  }
+
+  /**
+   * Simulates JPEG compression + optional non-integer rescale (like screenshot/reupload).
+   */
+  async function simulateStage(srcCanvas, scale = 1.0, jpegQuality = 0.80) {
+    const targetW = Math.max(64, Math.round(srcCanvas.width * scale));
+    const targetH = Math.max(64, Math.round(srcCanvas.height * scale));
+    const tmp = window.FBTricks.createCanvas(targetW, targetH);
+    const ctx = tmp.getContext("2d");
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "medium";
+    ctx.drawImage(srcCanvas, 0, 0, targetW, targetH);
+
+    const blob = await canvasToBlob(tmp, "image/jpeg", jpegQuality);
+    const decoded = await blobToImage(blob);
+
+    const out = window.FBTricks.createCanvas(targetW, targetH);
+    out.getContext("2d").drawImage(decoded, 0, 0);
+    return {
+      canvas: out,
+      blob,
+      sizeKB: Math.max(1, Math.round(blob.size / 1024)),
+      width: targetW,
+      height: targetH
+    };
+  }
+
+  /**
+   * Applies vertical motion blur (default 24px) to visually simulate fast vertical scrolling
+   * and returns both the blurred canvas and a Scroll Visibility Score (SVS).
+   */
+  function computeScrollMotionBlur(canvas, mask, blurPx = 24) {
+    const w = canvas.width;
+    const h = canvas.height;
+    const src = canvas.getContext("2d").getImageData(0, 0, w, h).data;
+    const outCanvas = window.FBTricks.createCanvas(w, h);
+    const outCtx = outCanvas.getContext("2d");
+    const outImg = outCtx.createImageData(w, h);
+    const dst = outImg.data;
+
+    const half = Math.max(2, Math.floor(blurPx / 2));
+
+    // Prefix sum per column for fast O(w*h) vertical blur
+    const colR = new Float32Array(h + 1);
+    const colG = new Float32Array(h + 1);
+    const colB = new Float32Array(h + 1);
+
+    for (let x = 0; x < w; x++) {
+      colR[0] = colG[0] = colB[0] = 0;
+      for (let y = 0; y < h; y++) {
+        const idx = (y * w + x) * 4;
+        colR[y + 1] = colR[y] + src[idx];
+        colG[y + 1] = colG[y] + src[idx + 1];
+        colB[y + 1] = colB[y] + src[idx + 2];
+      }
+      for (let y = 0; y < h; y++) {
+        const y0 = Math.max(0, y - half);
+        const y1 = Math.min(h - 1, y + half);
+        const count = y1 - y0 + 1;
+        const idx = (y * w + x) * 4;
+        dst[idx] = (colR[y1 + 1] - colR[y0]) / count;
+        dst[idx + 1] = (colG[y1 + 1] - colG[y0]) / count;
+        dst[idx + 2] = (colB[y1 + 1] - colB[y0]) / count;
+        dst[idx + 3] = 255;
+      }
+    }
+    outCtx.putImageData(outImg, 0, 0);
+
+    // Measure horizontal edge energy inside text mask vs outside mask after vertical blur
+    // High SVS means the hidden text stripes strongly survive vertical scroll motion while bg smooths out.
+    let svs = 0;
+    if (mask) {
+      const maskScaleX = Math.sqrt(mask.length / (w * h));
+      let inEnergy = 0, inCount = 0;
+      let outEnergy = 0, outCount = 0;
+
+      // Build resized mask lookup if canvas dimensions differ from original mask
+      const origW = Math.round(w * maskScaleX);
+      const origH = Math.round(h * maskScaleX);
+
+      for (let y = 1; y < h - 1; y += 2) {
+        for (let x = 1; x < w - 1; x += 2) {
+          const idx = (y * w + x) * 4;
+          const idxR = (y * w + x + 1) * 4;
+          const lum = 0.299 * dst[idx] + 0.587 * dst[idx + 1] + 0.114 * dst[idx + 2];
+          const lumR = 0.299 * dst[idxR] + 0.587 * dst[idxR + 1] + 0.114 * dst[idxR + 2];
+          const gx = Math.abs(lumR - lum);
+
+          let mVal = 0;
+          if (mask.length === w * h) {
+            mVal = mask[y * w + x];
+          } else {
+            const mx = Math.min(origW - 1, Math.floor((x / w) * origW));
+            const my = Math.min(origH - 1, Math.floor((y / h) * origH));
+            mVal = mask[my * origW + mx] || 0;
+          }
+
+          if (mVal > 0.5) {
+            inEnergy += gx;
+            inCount++;
+          } else {
+            outEnergy += gx;
+            outCount++;
+          }
+        }
+      }
+      const meanIn = inCount ? inEnergy / inCount : 0;
+      const meanOut = outCount ? outEnergy / outCount : 0;
+      svs = Math.max(0, Number((meanIn - meanOut).toFixed(1)));
+    }
+
+    return { canvas: outCanvas, svs };
+  }
+
+  /**
+   * Computes high-frequency energy of a canvas (mean adjacent pixel gradient).
+   */
+  function computeHighFreqEnergy(canvas) {
+    const w = canvas.width;
+    const h = canvas.height;
+    const d = canvas.getContext("2d").getImageData(0, 0, w, h).data;
+    let sum = 0;
+    let count = 0;
+    for (let y = 0; y < h - 1; y += 2) {
+      for (let x = 0; x < w - 1; x += 2) {
+        const i = (y * w + x) * 4;
+        const r = (y * w + x + 1) * 4;
+        const b = ((y + 1) * w + x) * 4;
+        const l0 = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+        const lR = 0.299 * d[r] + 0.587 * d[r + 1] + 0.114 * d[r + 2];
+        const lB = 0.299 * d[b] + 0.587 * d[b + 1] + 0.114 * d[b + 2];
+        sum += Math.abs(lR - l0) + Math.abs(lB - l0);
+        count++;
+      }
+    }
+    return count ? sum / count : 0;
+  }
+
+  /**
+   * Compares two canvases (aligning B to A's dimensions if needed).
+   * Returns PSNR (dB), MAE, High-Frequency Retention %, and an amplified x5 Heatmap canvas.
+   */
+  function compareCanvases(canvasA, canvasB, buildHeatmap = true) {
+    const w = canvasA.width;
+    const h = canvasA.height;
+
+    let alignedB = canvasB;
+    if (canvasB.width !== w || canvasB.height !== h) {
+      alignedB = window.FBTricks.createCanvas(w, h);
+      const bCtx = alignedB.getContext("2d");
+      bCtx.imageSmoothingEnabled = true;
+      bCtx.imageSmoothingQuality = "high";
+      bCtx.drawImage(canvasB, 0, 0, w, h);
+    }
+
+    const dA = canvasA.getContext("2d").getImageData(0, 0, w, h).data;
+    const dB = alignedB.getContext("2d").getImageData(0, 0, w, h).data;
+
+    let mseSum = 0;
+    let maeSum = 0;
+    const totalChannels = w * h * 3;
+
+    let heatCanvas = null;
+    let heatData = null;
+    if (buildHeatmap) {
+      heatCanvas = window.FBTricks.createCanvas(w, h);
+      heatData = heatCanvas.getContext("2d").createImageData(w, h);
+    }
+
+    for (let i = 0; i < w * h; i++) {
+      const idx = i * 4;
+      const dr = Math.abs(dA[idx] - dB[idx]);
+      const dg = Math.abs(dA[idx + 1] - dB[idx + 1]);
+      const db = Math.abs(dA[idx + 2] - dB[idx + 2]);
+      maeSum += dr + dg + db;
+      mseSum += dr * dr + dg * dg + db * db;
+
+      if (heatData) {
+        const mag = Math.min(255, ((dr + dg + db) / 3) * 5.2);
+        // Thermal palette: dark blue -> cyan -> yellow -> red
+        let r = 0, g = 0, b = 0;
+        if (mag < 64) {
+          r = 8; g = Math.round(mag * 2); b = 45 + Math.round(mag * 3);
+        } else if (mag < 140) {
+          const t = (mag - 64) / 76;
+          r = Math.round(t * 245); g = 130 + Math.round(t * 115); b = Math.round((1 - t) * 235);
+        } else {
+          const t = (mag - 140) / 115;
+          r = 255; g = Math.round((1 - t) * 230); b = 20;
+        }
+        heatData.data[idx] = r;
+        heatData.data[idx + 1] = g;
+        heatData.data[idx + 2] = b;
+        heatData.data[idx + 3] = 255;
+      }
+    }
+
+    if (heatCanvas && heatData) {
+      heatCanvas.getContext("2d").putImageData(heatData, 0, 0);
+    }
+
+    const mae = maeSum / totalChannels;
+    const mse = mseSum / totalChannels;
+    const psnr = mse <= 0.0001 ? 99.9 : 10 * Math.log10((255 * 255) / mse);
+
+    const hfA = computeHighFreqEnergy(canvasA);
+    const hfB = computeHighFreqEnergy(canvasB);
+    const hfr = hfA > 0.01 ? Math.min(150, Math.round((hfB / hfA) * 100)) : 100;
+
+    return {
+      psnr: Number(psnr.toFixed(1)),
+      mae: Number(mae.toFixed(1)),
+      hfr,
+      heatmap: heatCanvas
+    };
+  }
+
+  /**
+   * Runs a full 3-stage simulation (Original PNG -> FB 1st Upload -> Thief Screenshot 0.73x + Reupload).
+   */
+  async function runSimulationPipeline(baseCanvas, opts) {
+    const rendered = window.FBTricks.renderProtectedImage(baseCanvas, opts);
+    const s0Canvas = rendered.canvas;
+    const mask = rendered.mask;
+    const s0Blob = await canvasToBlob(s0Canvas, "image/png");
+    const s0KB = Math.max(1, Math.round(s0Blob.size / 1024));
+
+    const s1 = await simulateStage(s0Canvas, 1.0, 0.80);
+    const s2 = await simulateStage(s1.canvas, 0.73, 0.58);
+
+    const mb0 = computeScrollMotionBlur(s0Canvas, mask, 24);
+    const mb1 = computeScrollMotionBlur(s1.canvas, mask, 24);
+    const mb2 = computeScrollMotionBlur(s2.canvas, mask, 24);
+
+    const diff1 = compareCanvases(s0Canvas, s1.canvas, false);
+    const diff2 = compareCanvases(s0Canvas, s2.canvas, true);
+
+    const sig0 = opts.embedSig ? window.FBTricks.extractBlockSignature(s0Canvas) : null;
+    const sig1 = opts.embedSig ? window.FBTricks.extractBlockSignature(s1.canvas) : null;
+    const sig2 = opts.embedSig ? window.FBTricks.extractBlockSignature(s2.canvas) : null;
+
+    return {
+      opts,
+      s0: { canvas: s0Canvas, blob: s0Blob, sizeKB: s0KB, svs: mb0.svs, blurCanvas: mb0.canvas, sig: sig0 },
+      s1: { ...s1, svs: mb1.svs, blurCanvas: mb1.canvas, psnr: diff1.psnr, mae: diff1.mae, hfr: diff1.hfr, sig: sig1 },
+      s2: { ...s2, svs: mb2.svs, blurCanvas: mb2.canvas, psnr: diff2.psnr, mae: diff2.mae, hfr: diff2.hfr, heatmap: diff2.heatmap, sig: sig2 }
+    };
+  }
+
+  /**
+   * Auto-Sweep across pitches 1px..6px on a scaled down working copy for fast calibration.
+   */
+  async function runAutoSweep(baseCanvas, opts) {
+    // Work on max 512px copy for instant mobile speed
+    const sweepBase = window.FBTricks.normalizeSourceImage(baseCanvas, 512);
+    const rows = [];
+    let bestRow = null;
+
+    for (let p = 1; p <= 6; p++) {
+      const testOpts = { ...opts, pitch: p, embedSig: false };
+      const res = await runSimulationPipeline(sweepBase, testOpts);
+      const gap = Number((res.s1.svs - res.s2.svs).toFixed(1));
+      const row = {
+        pitch: p,
+        s0Svs: res.s0.svs,
+        s1Svs: res.s1.svs,
+        s2Svs: res.s2.svs,
+        gap,
+        s1Psnr: res.s1.psnr,
+        s2Psnr: res.s2.psnr,
+        s1Hfr: res.s1.hfr
+      };
+      rows.push(row);
+      if (!bestRow || row.gap > bestRow.gap) {
+        bestRow = row;
+      }
+    }
+    return { rows, bestPitch: bestRow ? bestRow.pitch : 2 };
+  }
+
+  return {
+    canvasToBlob,
+    blobToImage,
+    simulateStage,
+    computeScrollMotionBlur,
+    compareCanvases,
+    runSimulationPipeline,
+    runAutoSweep
+  };
+})();
+
+  </script>
+  <script>
+/* js/report.js — Ultra-Compact Token-Saving Diagnostic Code Generator (~55-75 tokens) */
+window.FBReport = (function () {
+  "use strict";
+
+  function estimateTokens(str) {
+    // Rough BPE token estimator for compact ASCII/pipe strings
+    return Math.max(1, Math.ceil(str.length / 3.6));
+  }
+
+  function buildSimReport(sim, bestPitch) {
+    const o = sim.opts;
+    const dims = `${sim.s0.canvas.width}x${sim.s0.canvas.height}`;
+    const gap = (sim.s1.svs - sim.s2.svs).toFixed(1);
+    const verdict =
+      sim.s1.svs >= 8 && sim.s1.svs > sim.s2.svs * 1.4
+        ? "GOOD_GAP"
+        : sim.s1.svs < 4
+        ? "FB_WIPED"
+        : "WEAK_GAP";
+
+    let sigPart = "";
+    if (o.embedSig) {
+      const f1 = sim.s1.sig && sim.s1.sig.found ? "OK" : "NO";
+      const f2 = sim.s2.sig && sim.s2.sig.found ? "OK" : "NO";
+      sigPart = `|SIG:${f1}/${f2}`;
+    }
+
+    const code = [
+      "FB-LAB|v2",
+      `M:${o.mode}`,
+      `P:${o.pitch}px`,
+      `ST:${o.strength}%`,
+      `D:${dims}`,
+      `S0:${sim.s0.sizeKB}K/svs${sim.s0.svs}`,
+      `S1:${sim.s1.sizeKB}K/p${sim.s1.psnr}/hfr${sim.s1.hfr}%/svs${sim.s1.svs}`,
+      `S2:${sim.s2.sizeKB}K/0.73x/p${sim.s2.psnr}/hfr${sim.s2.hfr}%/svs${sim.s2.svs}`,
+      `GAP:${gap}`,
+      bestPitch ? `BEST:${bestPitch}px` : "BEST:-",
+      `V:${verdict}`
+    ].join("|") + sigPart;
+
+    return { code, tokens: estimateTokens(code) };
+  }
+
+  function buildRealDiffReport(data) {
+    const parts = ["FB-REAL|v2"];
+    if (data.orig) {
+      parts.push(`O:${data.orig.w}x${data.orig.h}/${data.orig.kb}K`);
+    }
+    if (data.fb1 && data.diff1) {
+      const sc1 = (data.fb1.w / data.orig.w).toFixed(2);
+      parts.push(
+        `F1:${data.fb1.w}x${data.fb1.h}/${data.fb1.kb}K/sc${sc1}/p${data.diff1.psnr}/m${data.diff1.mae}/hfr${data.diff1.hfr}%`
+      );
+    }
+    if (data.fb2 && data.diff2) {
+      const sc2 = (data.fb2.w / data.orig.w).toFixed(2);
+      parts.push(
+        `F2:${data.fb2.w}x${data.fb2.h}/${data.fb2.kb}K/sc${sc2}/p${data.diff2.psnr}/m${data.diff2.mae}/hfr${data.diff2.hfr}%`
+      );
+    }
+    if (data.sigSummary) {
+      parts.push(`SIG:${data.sigSummary}`);
+    }
+    const code = parts.join("|");
+    return { code, tokens: estimateTokens(code) };
+  }
+
+  return {
+    estimateTokens,
+    buildSimReport,
+    buildRealDiffReport
+  };
+})();
+
+  </script>
+  <script>
+/* js/app.js — UI Controller, Native Mobile Save (Web Share API), Scroll Simulator & Real Diff */
+(function () {
+  "use strict";
+
+  const state = {
+    baseCanvas: null,
+    lastSim: null,
+    bestPitch: null,
+    previewMode: "normal", // "normal" | "motion"
+    autoScrollTimer: null,
+    realFiles: { orig: null, fb1: null, fb2: null },
+    activeTab: "lab"
+  };
+
+  const $ = (id) => document.getElementById(id);
+
+  function showToast(msg) {
+    const el = $("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove("show"), 2600);
+  }
+
+  async function copyTextReliable(text) {
+    if (!text) return false;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (_) {}
+    try {
+      const ta = $("reportCode");
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, 99999);
+      return document.execCommand("copy");
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function updateReportDock(code, tokens) {
+    $("reportCode").value = code;
+    $("tokenCount").textContent = `~${tokens} tokens`;
+  }
+
+  function readControls() {
+    return {
+      mode: $("trickMode").value,
+      text: $("secretText").value || "الأصلي",
+      pitch: Number($("pitchRange").value),
+      strength: Number($("strengthRange").value),
+      repeat: $("repeatMask").checked,
+      tiledWatermark: $("tiledWm").checked,
+      embedSig: $("embedSig").checked,
+      sigTag: ($("sigTag").value || "ALBER-OPBR").trim()
+    };
+  }
+
+  function setCanvasToImg(imgEl, canvas) {
+    if (!canvas || !imgEl) return;
+    imgEl.src = canvas.toDataURL("image/png");
+  }
+
+  function renderStagePreviews() {
+    if (!state.lastSim) return;
+    const sim = state.lastSim;
+    const useBlur = state.previewMode === "motion";
+
+    setCanvasToImg($("imgS0"), useBlur ? sim.s0.blurCanvas : sim.s0.canvas);
+    setCanvasToImg($("imgS1"), useBlur ? sim.s1.blurCanvas : sim.s1.canvas);
+    setCanvasToImg($("imgS2"), useBlur ? sim.s2.blurCanvas : sim.s2.canvas);
+
+    // Update Scroll Simulator cards (always actual unblurred images so user scrolls live!)
+    setCanvasToImg($("simFeedOrig"), sim.s0.canvas);
+    setCanvasToImg($("simFeedThief"), sim.s2.canvas);
+
+    // Metrics chips
+    $("metaS0").innerHTML = `
+      <span class="metric-chip">${sim.s0.canvas.width}×${sim.s0.canvas.height}</span>
+      <span class="metric-chip">${sim.s0.sizeKB} KB</span>
+      <span class="metric-chip good">SVS: ${sim.s0.svs}</span>
+    `;
+    $("metaS1").innerHTML = `
+      <span class="metric-chip">${sim.s1.sizeKB} KB</span>
+      <span class="metric-chip">PSNR: ${sim.s1.psnr}dB</span>
+      <span class="metric-chip">HFR: ${sim.s1.hfr}%</span>
+      <span class="metric-chip ${sim.s1.svs >= 8 ? "good" : "bad"}">SVS: ${sim.s1.svs}</span>
+    `;
+    $("metaS2").innerHTML = `
+      <span class="metric-chip">${sim.s2.width}×${sim.s2.height}</span>
+      <span class="metric-chip">${sim.s2.sizeKB} KB</span>
+      <span class="metric-chip">PSNR: ${sim.s2.psnr}dB</span>
+      <span class="metric-chip ${sim.s2.svs < sim.s1.svs ? "good" : "bad"}">SVS: ${sim.s2.svs}</span>
+    `;
+  }
+
+  async function runLabUpdate() {
+    if (!state.baseCanvas) {
+      state.baseCanvas = window.FBTricks.generateDemoBase(960);
+    }
+    const opts = readControls();
+    $("pitchVal").textContent = `${opts.pitch}px`;
+    $("strengthVal").textContent = `${opts.strength}%`;
+
+    $("statusLine").textContent = "جاري المعالجة وحساب محاكاة فيسبوك...";
+    const sim = await window.FBAnalyzer.runSimulationPipeline(state.baseCanvas, opts);
+    state.lastSim = sim;
+    renderStagePreviews();
+
+    const rep = window.FBReport.buildSimReport(sim, state.bestPitch);
+    if (state.activeTab === "lab") {
+      updateReportDock(rep.code, rep.tokens);
+    }
+    $("statusLine").textContent = `جاهز — الفرق بين الرفعة الأولى والسارق (SVS Gap): ${(sim.s1.svs - sim.s2.svs).toFixed(1)}`;
+  }
+
+  async function handleAutoSweep() {
+    const btn = $("btnSweep");
+    btn.disabled = true;
+    btn.textContent = "جاري فحص 1px إلى 6px...";
+    try {
+      const opts = readControls();
+      const res = await window.FBAnalyzer.runAutoSweep(state.baseCanvas, opts);
+      state.bestPitch = res.bestPitch;
+
+      const tbody = $("sweepBody");
+      tbody.innerHTML = "";
+      res.rows.forEach((r) => {
+        const tr = document.createElement("tr");
+        if (r.pitch === res.bestPitch) tr.className = "best-row";
+        tr.innerHTML = `
+          <td>${r.pitch}px</td>
+          <td>${r.s0Svs}</td>
+          <td>${r.s1Svs}</td>
+          <td>${r.s2Svs}</td>
+          <td>${r.gap}</td>
+          <td>${r.s1Hfr}%</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      $("pitchRange").value = res.bestPitch;
+      await runLabUpdate();
+      showToast(`أفضل مقاس حسب الاختبار: ${res.bestPitch}px`);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "فحص تلقائي (Auto-Sweep 1–6px)";
+    }
+  }
+
+  /**
+   * Native Mobile Save via Web Share API (saves PNG 1:1 directly to iOS/Android Photos without Live Text conflict)
+   */
+  async function saveOriginalNative() {
+    if (!state.lastSim) return;
+    const blob = state.lastSim.s0.blob;
+    const filename = `fb_trap_${state.lastSim.opts.mode}_${state.lastSim.opts.pitch}px.png`;
+
+    // 1) Preferred on Mobile HTTPS (GitHub Pages): Native OS Share Sheet -> Save Image
+    try {
+      const file = new File([blob], filename, { type: "image/png" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title: "FB Image Lab PNG",
+          text: "اختر حفظ الصورة (Save Image) لحفظها بجودة PNG 1:1"
+        });
+        showToast("تم فتح نافذة الحفظ في الموبايل");
+        return;
+      }
+    } catch (err) {
+      if (err && err.name === "AbortError") return;
+    }
+
+    // 2) Desktop / Android Chrome direct download
+    try {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      showToast("تم بدء تحميل الصورة PNG 1:1");
+    } catch (_) {
+      openSaveModal();
+    }
+  }
+
+  function openSaveModal() {
+    if (!state.lastSim) return;
+    $("modalImg").src = state.lastSim.s0.canvas.toDataURL("image/png");
+    $("saveModal").classList.add("open");
+  }
+
+  async function copyImageClipboard() {
+    if (!state.lastSim) return;
+    try {
+      if (navigator.clipboard && window.ClipboardItem) {
+        await navigator.clipboard.write([
+          new ClipboardItem({ "image/png": state.lastSim.s0.blob })
+        ]);
+        showToast("تم نسخ الصورة! اعمل Paste مباشرة في بوست فيسبوك");
+        return;
+      }
+    } catch (_) {}
+    showToast("المتصفح لا يدعم نسخ الصور مباشرة — استخدم زر الحفظ");
+  }
+
+  /* Scroll Simulator Auto-Bounce */
+  function toggleAutoScroll() {
+    const vp = $("scrollViewport");
+    const btn = $("btnAutoScroll");
+    if (state.autoScrollTimer) {
+      cancelAnimationFrame(state.autoScrollTimer);
+      state.autoScrollTimer = null;
+      btn.textContent = "تشغيل سكرول تلقائي سريع";
+      btn.classList.remove("btn-warn");
+      btn.classList.add("btn-primary");
+      return;
+    }
+
+    btn.textContent = "إيقاف السكرول التلقائي";
+    btn.classList.remove("btn-primary");
+    btn.classList.add("btn-warn");
+
+    let dir = 1;
+    let speed = 14;
+    function step() {
+      vp.scrollTop += dir * speed;
+      const maxScroll = vp.scrollHeight - vp.clientHeight;
+      if (vp.scrollTop >= maxScroll - 2) dir = -1;
+      if (vp.scrollTop <= 2) dir = 1;
+      state.autoScrollTimer = requestAnimationFrame(step);
+    }
+    state.autoScrollTimer = requestAnimationFrame(step);
+  }
+
+  /* Real 3-Image Forensic Comparison */
+  function loadFileToCanvas(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const c = window.FBTricks.createCanvas(img.naturalWidth, img.naturalHeight);
+          c.getContext("2d").drawImage(img, 0, 0);
+          resolve({
+            canvas: c,
+            w: img.naturalWidth,
+            h: img.naturalHeight,
+            kb: Math.max(1, Math.round(file.size / 1024)),
+            name: file.name
+          });
+        };
+        img.onerror = reject;
+        img.src = reader.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function runRealForensicDiff() {
+    const { orig, fb1, fb2 } = state.realFiles;
+    if (!orig || !fb1) {
+      showToast("ارفع الصورة الأصلية + صورة الرفعة الأولى على الأقل");
+      return;
+    }
+
+    const diff1 = window.FBAnalyzer.compareCanvases(orig.canvas, fb1.canvas, true);
+    setCanvasToImg($("heat1"), diff1.heatmap);
+    $("realMeta1").innerHTML = `
+      <span class="metric-chip">${fb1.w}×${fb1.h} (${fb1.kb} KB)</span>
+      <span class="metric-chip">PSNR: ${diff1.psnr} dB</span>
+      <span class="metric-chip">MAE: ${diff1.mae}</span>
+      <span class="metric-chip">HFR: ${diff1.hfr}%</span>
+    `;
+
+    let diff2 = null;
+    if (fb2) {
+      diff2 = window.FBAnalyzer.compareCanvases(orig.canvas, fb2.canvas, true);
+      setCanvasToImg($("heat2"), diff2.heatmap);
+      $("realMeta2").innerHTML = `
+        <span class="metric-chip">${fb2.w}×${fb2.h} (${fb2.kb} KB)</span>
+        <span class="metric-chip">PSNR: ${diff2.psnr} dB</span>
+        <span class="metric-chip">MAE: ${diff2.mae}</span>
+        <span class="metric-chip">HFR: ${diff2.hfr}%</span>
+      `;
+    } else {
+      $("realMeta2").innerHTML = `<span class="metric-chip">اختياري — لم يتم رفع نسخة السارق</span>`;
+    }
+
+    // Test invisible ownership signature survival across uploaded real photos
+    const sigO = window.FBTricks.extractBlockSignature(orig.canvas);
+    const sig1 = window.FBTricks.extractBlockSignature(fb1.canvas);
+    const sig2 = fb2 ? window.FBTricks.extractBlockSignature(fb2.canvas) : null;
+
+    const sigSummary = [
+      sigO.found ? `O:${sigO.text}` : "O:NO",
+      sig1.found ? `F1:OK` : "F1:NO",
+      sig2 ? (sig2.found ? "F2:OK" : "F2:NO") : "F2:-"
+    ].join("/");
+
+    $("sigResultBox").textContent = sigO.found
+      ? `توقيع رقمي مكتشف في الأصلية (${sigO.text}) — الصمود بعد فيسبوك: ${sig1.found ? "صمد ✅" : "تم مسحه ❌"}`
+      : "لا يوجد توقيع رقمي مخفي في الصورة الأصلية المرفوعة.";
+
+    const rep = window.FBReport.buildRealDiffReport({
+      orig,
+      fb1,
+      fb2,
+      diff1,
+      diff2,
+      sigSummary
+    });
+    updateReportDock(rep.code, rep.tokens);
+    showToast("تم الفحص الحقيقي وتحديث كود التقرير المضغوط");
+  }
+
+  /* Bind Events */
+  function init() {
+    // Tabs
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = btn.dataset.tab;
+        state.activeTab = target;
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        $("tab-" + target).classList.add("active");
+
+        if (target === "lab" && state.lastSim) {
+          const rep = window.FBReport.buildSimReport(state.lastSim, state.bestPitch);
+          updateReportDock(rep.code, rep.tokens);
+        }
+      });
+    });
+
+    // Copy Report Code
+    $("btnCopyReport").addEventListener("click", async () => {
+      const ok = await copyTextReliable($("reportCode").value);
+      showToast(ok ? "تم نسخ كود التقرير المضغوط!" : "حدد النص وانسخه يدوياً");
+    });
+
+    // Base image upload
+    $("baseImageInput").addEventListener("change", async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const loaded = await loadFileToCanvas(file);
+      state.baseCanvas = window.FBTricks.normalizeSourceImage(loaded.canvas, 1080);
+      $("baseUploadSub").textContent = `تم التحميل: ${file.name} (${state.baseCanvas.width}×${state.baseCanvas.height})`;
+      $("baseUploadBox").classList.add("has-file");
+      state.bestPitch = null;
+      await runLabUpdate();
+    });
+
+    // Controls
+    ["trickMode", "pitchRange", "strengthRange", "repeatMask", "tiledWm", "embedSig"].forEach((id) => {
+      $(id).addEventListener("change", runLabUpdate);
+    });
+    ["pitchRange", "strengthRange"].forEach((id) => {
+      $(id).addEventListener("input", () => {
+        $("pitchVal").textContent = `${$("pitchRange").value}px`;
+        $("strengthVal").textContent = `${$("strengthRange").value}%`;
+      });
+    });
+    $("btnApply").addEventListener("click", runLabUpdate);
+    $("btnSweep").addEventListener("click", handleAutoSweep);
+
+    // Preview Toggle (Normal vs Motion Blur 24px)
+    $("btnToggleBlur").addEventListener("click", () => {
+      state.previewMode = state.previewMode === "normal" ? "motion" : "normal";
+      $("btnToggleBlur").textContent =
+        state.previewMode === "motion"
+          ? "العودة للعرض العادي (Static)"
+          : "محاكاة لحظة السكرول (Motion Blur 24px)";
+      renderStagePreviews();
+    });
+
+    // Save / Share / Copy
+    $("btnSaveNative").addEventListener("click", saveOriginalNative);
+    $("btnCopyImg").addEventListener("click", copyImageClipboard);
+    $("btnOpenModal").addEventListener("click", openSaveModal);
+    $("btnCloseModal").addEventListener("click", () => $("saveModal").classList.remove("open"));
+    $("saveModal").addEventListener("click", (e) => {
+      if (e.target.id === "saveModal") $("saveModal").classList.remove("open");
+    });
+
+    // Scroll Simulator
+    $("btnAutoScroll").addEventListener("click", toggleAutoScroll);
+
+    // Real 3-image uploads
+    [
+      ["realOrigInput", "orig", "realOrigSub", "realOrigBox"],
+      ["realFb1Input", "fb1", "realFb1Sub", "realFb1Box"],
+      ["realFb2Input", "fb2", "realFb2Sub", "realFb2Box"]
+    ].forEach(([inputId, key, subId, boxId]) => {
+      $(inputId).addEventListener("change", async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const loaded = await loadFileToCanvas(file);
+        state.realFiles[key] = loaded;
+        $(subId).textContent = `${loaded.w}×${loaded.h} — ${loaded.kb} KB`;
+        $(boxId).classList.add("has-file");
+        showToast("تم تجهيز الصورة للفحص");
+      });
+    });
+
+    $("btnRunRealDiff").addEventListener("click", runRealForensicDiff);
+
+    // Initial run with demo base
+    runLabUpdate();
+  }
+
+  document.addEventListener("DOMContentLoaded", init);
+})();
+
+  </script>
+</body>
+</html>
