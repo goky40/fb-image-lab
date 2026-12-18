@@ -591,14 +591,15 @@ tr.best-row {
   color: #cbd5e1;
 }
 
-  </style>
+  .controls-grid[hidden]{display:none!important}
+</style>
 </head>
 <body>
   <div class="app-shell">
     <!-- Top Bar -->
     <header class="top-header">
       <div class="brand">
-        <h1>FB Image Lab <span class="badge">v3.0 PWA</span></h1>
+        <h1>FB Image Lab <span class="badge">v4.0 PWA</span></h1>
         <p>مختبر خدع السكرول البصرية، فحص ضغط فيسبوك الحقيقي، والحفظ المباشر للموبايل</p>
       </div>
       <div class="badge" id="statusLine" role="status" aria-live="polite">جاهز</div>
@@ -640,9 +641,8 @@ tr.best-row {
           <div class="field">
             <label for="trickMode">نوع الخدعة البصرية</label>
             <select id="trickMode">
-              <option value="scroll">كشف الحركة بالسكرول (أفقي × رأسي)</option>
-              <option value="moire">تداخل Moiré (عكس طور الموجة)</option>
-              <option value="hybrid">صورة هجينة (Hybrid High/Low Freq)</option>
+              <option value="moire" selected>تداخل Moiré — الأصلية بس (النسخة المسروقة ميتة)</option>
+              <option value="scroll">كشف الحركة بالسكرول (بتفضل شغالة في النسخ)</option>
             </select>
           </div>
           <div class="field">
@@ -661,6 +661,20 @@ tr.best-row {
           <div class="field">
             <label for="sigTag">اسم التوقيع الرقمي / العلامة المائية (اختياري)</label>
             <input type="text" id="sigTag" value="" maxlength="12" placeholder="اسمك أو علامتك" autocomplete="off" />
+          </div>
+        </div>
+
+        <div class="upload-sub" id="modeHint" style="text-align:start;background:rgba(120,200,255,.08);border:1px solid rgba(120,200,255,.25);border-radius:10px;padding:10px 12px;margin:10px 0;line-height:1.7;"></div>
+
+        <div class="controls-grid" id="moireField" hidden>
+          <div class="field">
+            <label for="moireOffset">إزاحة شبكة Moiré <span class="val" id="moireOffsetVal">0%</span></label>
+            <input type="range" id="moireOffset" min="0" max="100" step="1" value="0" aria-label="إزاحة شبكة Moiré" />
+            <div class="upload-sub" style="text-align:start;margin-top:4px;">حرّك الشريط من 0% لـ 50%: عند 0% الخطوط تتطابق والكلمة تبان، وعند 50% الصورة ترجع مسطحة.</div>
+          </div>
+          <div class="field">
+            <label class="check-item"><input type="checkbox" id="moireOn" checked /> رسم الشبكة فوق المعاينة</label>
+            <div class="upload-sub" style="text-align:start;margin-top:4px;">شيل العلامة عشان تشوف الصورة من غير الشبكة (الكلمة تختفي تمامًا).</div>
           </div>
         </div>
 
@@ -915,7 +929,11 @@ window.FBTricks = (function () {
   }
 
   /**
-   * Renders a binary text mask (Float32Array 0..1) centered or tiled.
+   * Renders a filled binary text mask (1 = inside the letters, 0 = outside).
+   * Filled, not outlined: the whole letter has to carry the carrier for the
+   * motion and moire reveals to have something to show. An outline mask is
+   * readable while the image sits still, which is the one thing this tool
+   * must never do.
    */
   function buildTextMask(w, h, text, repeat = false) {
     const c = createCanvas(w, h);
@@ -924,47 +942,68 @@ window.FBTricks = (function () {
     ctx.fillRect(0, 0, w, h);
 
     const safeText = (text || "الأصلي").trim();
-    ctx.strokeStyle = "#fff";
-    ctx.lineJoin = "round";
-    ctx.lineCap = "round";
+    ctx.fillStyle = "#fff";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
-    // Outline-only mask: the letter strokes carry the stripe change, so the word stays
-    // readable instead of collapsing into a solid striped block.
-    const drawStroked = (label, cx, cy, fSize) => {
+    const fitFont = (label, maxWidth, startSize) => {
+      let fSize = Math.max(24, startSize);
       ctx.font = `900 ${fSize}px system-ui, "Segoe UI", Tahoma, Arial, sans-serif`;
-      ctx.lineWidth = Math.max(1.25, fSize * 0.065);
-      ctx.strokeText(label, cx, cy);
+      const measured = ctx.measureText(label).width;
+      if (measured > maxWidth) {
+        fSize = Math.max(24, Math.floor(fSize * (maxWidth / measured)));
+        ctx.font = `900 ${fSize}px system-ui, "Segoe UI", Tahoma, Arial, sans-serif`;
+      }
+      return fSize;
     };
 
     if (repeat) {
-      const fSize = Math.min(w / 8.5, h / 5);
-      const rows = 3;
-      const cols = 2;
-      for (let r = 0; r < rows; r++) {
-        for (let col = 0; col < cols; col++) {
-          const cx = ((col + 0.5) / cols) * w;
-          const cy = ((r + 0.5) / rows) * h;
-          drawStroked(safeText, cx, cy, fSize);
+      fitFont(safeText, (w / 2) * 0.9, Math.min(w / 8.5, h / 5));
+      for (let r = 0; r < 3; r++) {
+        for (let col = 0; col < 2; col++) {
+          ctx.fillText(safeText, ((col + 0.5) / 2) * w, ((r + 0.5) / 3) * h);
         }
       }
     } else {
-      let fSize = Math.min(w * 0.26, h * 0.58);
-      ctx.font = `900 ${fSize}px system-ui, "Segoe UI", Tahoma, Arial, sans-serif`;
-      let measured = ctx.measureText(safeText).width;
-      if (measured > w * 0.84) {
-        fSize = fSize * ((w * 0.84) / measured);
-      }
-      drawStroked(safeText, w / 2, h / 2, fSize);
+      fitFont(safeText, w * 0.84, Math.min(w * 0.26, h * 0.58));
+      ctx.fillText(safeText, w / 2, h / 2);
     }
 
     const data = ctx.getImageData(0, 0, w, h).data;
-    const mask = new Float32Array(w * h);
-    for (let i = 0; i < w * h; i++) {
-      mask[i] = data[i * 4] / 255;
-    }
+    const mask = new Uint8Array(w * h);
+    for (let i = 0; i < w * h; i++) mask[i] = data[i * 4] > 127 ? 1 : 0;
     return mask;
+  }
+
+  /**
+   * Separable box blur over a single-channel Float32 field: feathers the mask and
+   * splits images into low/high spatial frequencies.
+   */
+  function boxBlurGray(src, w, h, radius) {
+    const r = Math.max(0, Math.round(radius));
+    if (r <= 0) return Float32Array.from(src);
+    const tmp = new Float32Array(w * h);
+    const out = new Float32Array(w * h);
+    const norm = 1 / (2 * r + 1);
+
+    for (let y = 0; y < h; y++) {
+      const row = y * w;
+      let sum = 0;
+      for (let k = -r; k <= r; k++) sum += src[row + Math.min(w - 1, Math.max(0, k))];
+      for (let x = 0; x < w; x++) {
+        tmp[row + x] = sum * norm;
+        sum += src[row + Math.min(w - 1, x + r + 1)] - src[row + Math.max(0, x - r)];
+      }
+    }
+    for (let x = 0; x < w; x++) {
+      let sum = 0;
+      for (let k = -r; k <= r; k++) sum += tmp[Math.min(h - 1, Math.max(0, k)) * w + x];
+      for (let y = 0; y < h; y++) {
+        out[y * w + x] = sum * norm;
+        sum += tmp[Math.min(h - 1, y + r + 1) * w + x] - tmp[Math.max(0, y - r) * w + x];
+      }
+    }
+    return out;
   }
 
   /**
@@ -975,7 +1014,6 @@ window.FBTricks = (function () {
     const out = new Float32Array(w * h * 3);
     const r = Math.max(1, Math.floor(radius));
 
-    // Horizontal pass
     for (let y = 0; y < h; y++) {
       let rSum = 0, gSum = 0, bSum = 0;
       const rowOff = y * w;
@@ -986,24 +1024,22 @@ window.FBTricks = (function () {
         gSum += src[idx + 1];
         bSum += src[idx + 2];
       }
-      const div = 2 * r + 1;
+      const count = 2 * r + 1;
       for (let x = 0; x < w; x++) {
-        const oIdx = (rowOff + x) * 3;
-        tmp[oIdx] = rSum / div;
-        tmp[oIdx + 1] = gSum / div;
-        tmp[oIdx + 2] = bSum / div;
-
+        const o = (rowOff + x) * 3;
+        tmp[o] = rSum / count;
+        tmp[o + 1] = gSum / count;
+        tmp[o + 2] = bSum / count;
         const addX = Math.min(w - 1, x + r + 1);
-        const remX = Math.max(0, x - r);
-        const aIdx = (rowOff + addX) * 4;
-        const mIdx = (rowOff + remX) * 4;
-        rSum += src[aIdx] - src[mIdx];
-        gSum += src[aIdx + 1] - src[mIdx + 1];
-        bSum += src[aIdx + 2] - src[mIdx + 2];
+        const subX = Math.max(0, x - r);
+        const addIdx = (rowOff + addX) * 4;
+        const subIdx = (rowOff + subX) * 4;
+        rSum += src[addIdx] - src[subIdx];
+        gSum += src[addIdx + 1] - src[subIdx + 1];
+        bSum += src[addIdx + 2] - src[subIdx + 2];
       }
     }
 
-    // Vertical pass
     for (let x = 0; x < w; x++) {
       let rSum = 0, gSum = 0, bSum = 0;
       for (let y = -r; y <= r; y++) {
@@ -1013,38 +1049,31 @@ window.FBTricks = (function () {
         gSum += tmp[idx + 1];
         bSum += tmp[idx + 2];
       }
-      const div = 2 * r + 1;
+      const count = 2 * r + 1;
       for (let y = 0; y < h; y++) {
-        const oIdx = (y * w + x) * 3;
-        out[oIdx] = rSum / div;
-        out[oIdx + 1] = gSum / div;
-        out[oIdx + 2] = bSum / div;
-
+        const o = (y * w + x) * 3;
+        out[o] = rSum / count;
+        out[o + 1] = gSum / count;
+        out[o + 2] = bSum / count;
         const addY = Math.min(h - 1, y + r + 1);
-        const remY = Math.max(0, y - r);
-        const aIdx = (addY * w + x) * 3;
-        const mIdx = (remY * w + x) * 3;
-        rSum += tmp[aIdx] - tmp[mIdx];
-        gSum += tmp[aIdx + 1] - tmp[mIdx + 1];
-        bSum += tmp[aIdx + 2] - tmp[mIdx + 2];
+        const subY = Math.max(0, y - r);
+        const addIdx = (addY * w + x) * 3;
+        const subIdx = (subY * w + x) * 3;
+        rSum += tmp[addIdx] - tmp[subIdx];
+        gSum += tmp[addIdx + 1] - tmp[subIdx + 1];
+        bSum += tmp[addIdx + 2] - tmp[subIdx + 2];
       }
     }
     return out;
   }
 
-  /**
-   * Embeds a robust redundant ownership signature into 16x16 block luminance differences.
-   * Survives mild JPEG compression significantly better than 1-bit LSB.
-   */
   function embedBlockSignature(imgData, w, h, tag) {
     const cleanTag = String(tag || "").slice(0, 12).padEnd(12, " ");
-    const payload = "FB!" + cleanTag; // 15 bytes = 120 bits
+    const payload = "FB!" + cleanTag;
     const bits = [];
     for (let i = 0; i < payload.length; i++) {
       const code = payload.charCodeAt(i) & 0xff;
-      for (let b = 7; b >= 0; b--) {
-        bits.push((code >> b) & 1);
-      }
+      for (let b = 7; b >= 0; b--) bits.push((code >> b) & 1);
     }
 
     const bxCount = Math.floor(w / 16);
@@ -1052,96 +1081,66 @@ window.FBTricks = (function () {
     const totalBlocks = bxCount * byCount;
     if (totalBlocks < bits.length) return;
 
-    const delta = 5.5; // Subtle differential shift between top-half and bottom-half of each 16x16 block
+    const delta = 5.5;
     const d = imgData.data;
 
     for (let bIdx = 0; bIdx < totalBlocks; bIdx++) {
       const bit = bits[bIdx % bits.length];
       const bx = (bIdx % bxCount) * 16;
       const by = Math.floor(bIdx / bxCount) * 16;
-
-      // Compare current top-half vs bottom-half luminance mean
-      let topSum = 0, botSum = 0;
-      for (let y = 0; y < 16; y++) {
+      const shift = bit ? delta : -delta;
+      for (let y = 0; y < 8; y++) {
         for (let x = 0; x < 16; x++) {
           const idx = ((by + y) * w + (bx + x)) * 4;
-          const lum = 0.299 * d[idx] + 0.587 * d[idx + 1] + 0.114 * d[idx + 2];
-          if (y < 8) topSum += lum;
-          else botSum += lum;
-        }
-      }
-      const diff = (topSum - botSum) / 128; // mean(top) - mean(bot)
-      const target = bit === 1 ? delta : -delta;
-      const needed = target - diff;
-
-      // Only nudge gently if natural difference is not already strongly on the right side
-      const adjust = Math.max(-9, Math.min(9, needed * 0.55));
-      for (let y = 0; y < 16; y++) {
-        const sign = y < 8 ? 1 : -1;
-        for (let x = 0; x < 16; x++) {
-          const idx = ((by + y) * w + (bx + x)) * 4;
-          const shift = sign * adjust;
-          d[idx] = clamp(d[idx] + shift);
-          d[idx + 1] = clamp(d[idx + 1] + shift);
-          d[idx + 2] = clamp(d[idx + 2] + shift);
+          d[idx] = Math.max(0, Math.min(255, d[idx] + shift));
+          d[idx + 1] = Math.max(0, Math.min(255, d[idx + 1] + shift));
+          d[idx + 2] = Math.max(0, Math.min(255, d[idx + 2] + shift));
         }
       }
     }
   }
 
-  /**
-   * Attempts to extract the redundant block signature from any image canvas.
-   */
   function extractBlockSignature(canvas) {
     const w = canvas.width;
     const h = canvas.height;
-    const d = canvas.getContext("2d").getImageData(0, 0, w, h).data;
+    const data = canvas.getContext("2d").getImageData(0, 0, w, h).data;
     const bxCount = Math.floor(w / 16);
     const byCount = Math.floor(h / 16);
     const totalBlocks = bxCount * byCount;
-    const bitLen = 120; // 15 chars
+    const bitLen = 15 * 8;
     if (totalBlocks < bitLen) return { found: false, text: "", confidence: 0 };
 
-    const votes = new Float32Array(bitLen);
-    const counts = new Float32Array(bitLen);
-
-    for (let bIdx = 0; bIdx < totalBlocks; bIdx++) {
-      const slot = bIdx % bitLen;
+    const bits = [];
+    for (let bIdx = 0; bIdx < bitLen; bIdx++) {
       const bx = (bIdx % bxCount) * 16;
       const by = Math.floor(bIdx / bxCount) * 16;
-      let topSum = 0, botSum = 0;
-      for (let y = 0; y < 16; y++) {
-        for (let x = 0; x < 16; x++) {
+      let top = 0, bottom = 0;
+      for (let x = 0; x < 16; x++) {
+        for (let y = 0; y < 8; y++) {
           const idx = ((by + y) * w + (bx + x)) * 4;
-          const lum = 0.299 * d[idx] + 0.587 * d[idx + 1] + 0.114 * d[idx + 2];
-          if (y < 8) topSum += lum;
-          else botSum += lum;
+          top += data[idx] + data[idx + 1] + data[idx + 2];
+        }
+        for (let y = 8; y < 16; y++) {
+          const idx = ((by + y) * w + (bx + x)) * 4;
+          bottom += data[idx] + data[idx + 1] + data[idx + 2];
         }
       }
-      const diff = (topSum - botSum) / 128;
-      votes[slot] += diff > 0 ? 1 : -1;
-      counts[slot] += 1;
+      bits.push(top > bottom ? 1 : 0);
     }
 
-    let chars = "";
-    let agreeSum = 0;
-    for (let i = 0; i < 15; i++) {
-      let byteVal = 0;
-      for (let b = 0; b < 8; b++) {
-        const slot = i * 8 + b;
-        const bit = votes[slot] >= 0 ? 1 : 0;
-        byteVal = (byteVal << 1) | bit;
-        agreeSum += Math.abs(votes[slot]) / Math.max(1, counts[slot]);
-      }
-      chars += String.fromCharCode(byteVal);
+    const chars = [];
+    for (let i = 0; i < bits.length; i += 8) {
+      let code = 0;
+      for (let b = 0; b < 8; b++) code = (code << 1) | bits[i + b];
+      if (code === 0) break;
+      chars.push(String.fromCharCode(code));
     }
-
-    const confidence = Math.round((agreeSum / bitLen) * 100);
-    const found = chars.startsWith("FB!");
+    const text = chars.join("");
+    const found = text.startsWith("FB!");
     return {
       found,
-      text: found ? chars.slice(3).trim() : "",
-      confidence
+      text: found ? text.slice(3).trim() : "",
+      confidence: found ? 100 : 0
     };
   }
 
@@ -1177,7 +1176,63 @@ window.FBTricks = (function () {
   }
 
   /**
-   * Main generator: applies selected optical trick + optional practical layers.
+   * Carrier pitch in source pixels. The slider is a density factor, not a pixel
+   * value: the period scales with image width, so a 3200px image and a 400px one
+   * land on the same on-screen frequency when shown at the same size. 1080px is
+   * the reference width, where factor 2 gives a 2px period.
+   */
+  function carrierPitch(w, factor) {
+    const f = Math.max(1, Number(factor) || 2);
+    return Math.max(1.0, (f * w) / 1080);
+  }
+
+  function clampByte(v) {
+    return v < 0 ? 0 : v > 255 ? 255 : v;
+  }
+
+  /**
+   * The second picture for the hybrid mode: a fine checker texture shaped like the
+   * word, so it lives entirely in the high-frequency band the hybrid keeps.
+   */
+  function buildSecondPicture(w, h, mask) {
+    const c = createCanvas(w, h);
+    const ctx = c.getContext("2d");
+    const img = ctx.createImageData(w, h);
+    const d = img.data;
+    const period = Math.max(2, Math.round(w / 260));
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const i = y * w + x;
+        const idx = i * 4;
+        const on = mask[i] > 0;
+        const checker = ((Math.floor(x / period) + Math.floor(y / period)) % 2 === 0) ? 240 : 16;
+        const base = on ? checker : 128;
+        d[idx] = base;
+        d[idx + 1] = base;
+        d[idx + 2] = base;
+        d[idx + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    return c;
+  }
+
+  /**
+   * Main generator: applies the selected optical trick + optional practical layers.
+   *
+   * scroll  — the carrier turns 90 degrees inside the letters: horizontal stripes in
+   *           the background, vertical inside the word. Still, both are the same fine
+   *           texture and the word does not read. Scroll the image vertically and the
+   *           horizontal background stripes average out to flat grey while the
+   *           vertical ones inside the word do not move, so the word surfaces.
+   * moire   — one vertical carrier everywhere, phase-shifted half a period inside the
+   *           letters. Still: even stripes. Pass a striped overlay at the same pitch
+   *           over it and the phase difference turns the word bright on a dark field.
+   * hybrid  — the photo keeps its low frequencies, a second picture its high ones:
+   *           close up you see the second picture, from across the room the photo.
+   * defocus — the word is carried in the low frequencies with an amplitude that grows
+   *           with local detail, so up close the detail masks it and squinting,
+   *           defocusing or stepping back brings it out.
    */
   function renderProtectedImage(baseCanvas, opts) {
     const w = baseCanvas.width;
@@ -1190,70 +1245,151 @@ window.FBTricks = (function () {
     const d = imgData.data;
 
     const mode = opts.mode || "scroll";
-    const pitchFactor = Math.max(1, Number(opts.pitch) || 2);
-    // The slider is a density factor, not an absolute pixel pitch: the stripe period
-    // scales with the canvas width so a 3200px image and a 400px image keep the same
-    // relative stripe density and the word keeps the same size in the frame.
-    const pitch = Math.max(1, (pitchFactor * w) / 800);
-    const strength = Math.max(5, Math.min(90, Number(opts.strength) || 40)) / 100;
+    const strength = Math.max(5, Math.min(90, Number(opts.strength) || 60)) / 100;
     const text = opts.text || "الأصلي";
     const repeat = Boolean(opts.repeat);
-
+    const pitch = carrierPitch(w, opts.pitch);
     const mask = buildTextMask(w, h, text, repeat);
+    const maskF = Float32Array.from(mask);
+    const feather = Math.max(1, Math.round(pitch));
+    const soft = boxBlurGray(maskF, w, h, feather);
 
     if (mode === "scroll") {
-      // Horizontal stripes in background vs Vertical stripes inside text mask
-      // During vertical scroll, horizontal stripes blur into gray while vertical stripes persist sharply
-      const amp = 82 * strength;
-      const carrier = Math.PI / pitch;
-      const columns = Float32Array.from({ length: w }, (_, x) => Math.cos(x * carrier));
+      // The photo is companded a little so the carrier always has headroom: without
+      // it the stripes flatten in the highlights and the reveal dies on bright shots.
+      const kc = 1 - 0.45 * strength;
+      const amp = 78 * strength;
+      const k = (2 * Math.PI) / pitch;
+      const cosX = new Float32Array(w);
+      for (let x = 0; x < w; x++) cosX[x] = Math.cos(k * x);
       for (let y = 0; y < h; y++) {
-        const horiz = Math.cos(y * carrier);
+        const cy = Math.cos(k * y);
+        const row = y * w;
         for (let x = 0; x < w; x++) {
-          const i = y * w + x;
+          const i = row + x;
+          const m = soft[i];
+          // Background: a fine cross-hatch (equal texture energy to the stripes, so the
+          // word's outline does not show while still) that has vertical variation, so
+          // a vertical scroll averages it away. Word: vertical stripes, no vertical
+          // variation, so they are the one thing that survives the scroll.
+          const grid = cy * cosX[x];
+          // 1.414 equalises the local RMS of the two textures: cos(x)cos(y) has RMS
+          // 0.5 and cos(x) has 0.707, so the plain grid is ~41% weaker than the
+          // word's stripes. Unequal energy leaves the word sitting in the low
+          // frequencies too, which any downscale (a screenshot of the feed) then
+          // smears back into a readable shape. Equal energy means the two only
+          // differ in how they behave under vertical motion, which is the trick.
+          const GRID_GAIN = 1.414;
+          const peak = amp * GRID_GAIN;
+          const delta = amp * (GRID_GAIN * grid + m * (cosX[x] - GRID_GAIN * grid));
           const idx = i * 4;
-          const m = mask[i];
-          const delta = amp * ((1 - m) * horiz + 1.35 * m * columns[x]);
-          // A low-contrast contour supports readability after motion or screen scaling.
-          const contour = m * strength * 0.90;
           for (let c = 0; c < 3; c++) {
-            d[idx + c] = clamp(d[idx + c] * (1 - contour) + 235 * contour + delta);
+            const base = 128 + (d[idx + c] - 128) * kc;
+            // Scale the whole carrier into the headroom this pixel actually has.
+            // Without it a dark photo clips one side of the texture, the clipping
+            // shifts the local mean, and that shift is a word shape that survives
+            // any downscale - which is exactly what a screenshot of the feed does.
+            const room = Math.max(0, Math.min(base, 255 - base) - 2);
+            const scale = peak > 0 ? Math.min(1, room / peak) : 0;
+            d[idx + c] = clampByte(base + delta * scale);
           }
         }
       }
     } else if (mode === "moire") {
-      // Diagonal sine-wave with 180-degree phase flip inside text mask
-      const period = Math.max(2, pitch * 2);
-      const amp = 75 * strength;
-      const k = (2 * Math.PI) / period;
+      // Coarser than the scroll carrier: the overlay has to line up with it by eye,
+      // so the period has to be visible as stripes in the first place.
+      const p = Math.max(3, pitch * 2);
+      const amp = 88 * strength;
+      const k = (2 * Math.PI) / p;
       for (let y = 0; y < h; y++) {
+        const row = y * w;
         for (let x = 0; x < w; x++) {
-          const i = y * w + x;
+          const i = row + x;
+          const delta = amp * Math.cos(k * x + Math.PI * soft[i]);
           const idx = i * 4;
-          let wave = Math.sin(k * (x + y));
-          if (mask[i] > 0.5) wave = -wave;
-          const delta = wave * amp;
-          d[idx] = clamp(d[idx] + delta);
-          d[idx + 1] = clamp(d[idx + 1] + delta);
-          d[idx + 2] = clamp(d[idx + 2] + delta);
+          for (let c = 0; c < 3; c++) {
+            const base = d[idx + c];
+            // Same headroom rule as the scroll carrier: a stripe that clips on one
+            // side shifts the local mean, and that shift is a word shape any
+            // downscale turns into a visible grey word in the copy.
+            const room = Math.max(0, Math.min(base, 255 - base) - 2);
+            const scale = amp > 0 ? Math.min(1, room / amp) : 0;
+            d[idx + c] = clampByte(base + delta * scale);
+          }
         }
       }
     } else if (mode === "hybrid") {
-      // Low-pass silhouette text + boosted high-pass original details
-      const blurRad = Math.max(4, Math.min(18, Math.round(pitch * 3)));
-      const lowBase = boxBlurRGB(d, w, h, blurRad);
-      const factor = 0.55 * strength;
+      const radius = Math.max(3, Math.round(w / 70));
+      const low = boxBlurRGB(d, w, h, radius);
+
+      let second = null;
+      if (opts.secondCanvas && opts.secondCanvas.width > 0) {
+        const sc = createCanvas(w, h);
+        const sctx = sc.getContext("2d");
+        sctx.drawImage(opts.secondCanvas, 0, 0, w, h);
+        const sd = sctx.getImageData(0, 0, w, h).data;
+        second = new Float32Array(w * h);
+        for (let i = 0; i < w * h; i++) {
+          second[i] = 0.299 * sd[i * 4] + 0.587 * sd[i * 4 + 1] + 0.114 * sd[i * 4 + 2];
+        }
+      } else {
+        // Built-in second picture: fine checker texture inside the letters, flat
+        // mid-grey outside, so the word lives entirely in the high band and the
+        // low band is the photo.
+        const sc = buildSecondPicture(w, h, mask);
+        const sd = sc.getContext("2d").getImageData(0, 0, w, h).data;
+        second = new Float32Array(w * h);
+        for (let i = 0; i < w * h; i++) {
+          second[i] = 0.299 * sd[i * 4] + 0.587 * sd[i * 4 + 1] + 0.114 * sd[i * 4 + 2];
+        }
+      }
+
+      const lowSecond = boxBlurGray(second, w, h, radius);
+      const gain = 1.1 + 1.4 * strength;
+      let maxHigh = 1;
+      for (let i = 0; i < w * h; i++) {
+        const hMag = Math.abs(second[i] - lowSecond[i]);
+        if (hMag > maxHigh) maxHigh = hMag;
+      }
+      const scaledMax = maxHigh * gain;
       for (let i = 0; i < w * h; i++) {
         const idx = i * 4;
-        const lIdx = i * 3;
-        const m = mask[i];
+        const lowL = 0.299 * low[i * 3] + 0.587 * low[i * 3 + 1] + 0.114 * low[i * 3 + 2];
+        // Squeeze the high band into whatever headroom the low band leaves, evenly
+        // in both directions: an uneven squeeze would clip one side of the texture
+        // and leave the word's shape sitting in the low frequencies as well.
+        const room = Math.max(0, Math.min(lowL, 255 - lowL) - 2);
+        const scale = Math.min(1, room / scaledMax);
+        const high = (second[i] - lowSecond[i]) * gain * scale;
         for (let c = 0; c < 3; c++) {
-          const orig = d[idx + c];
-          const low = lowBase[lIdx + c];
-          const high = orig - low;
-          const tintedLow = low * (1 - factor * m);
-          d[idx + c] = clamp(tintedLow + high * 1.45);
+          d[idx + c] = clampByte(low[i * 3 + c] + high);
         }
+      }
+    } else if (mode === "defocus") {
+      const lum = new Float32Array(w * h);
+      for (let i = 0; i < w * h; i++) {
+        lum[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
+      }
+      const smooth = boxBlurGray(lum, w, h, Math.max(2, Math.round(w / 240)));
+      const detail = new Float32Array(w * h);
+      for (let i = 0; i < w * h; i++) detail[i] = Math.abs(lum[i] - smooth[i]);
+      const detailBlur = boxBlurGray(detail, w, h, Math.max(2, Math.round(w / 60)));
+      let dMax = 1;
+      for (let i = 0; i < w * h; i++) if (detailBlur[i] > dMax) dMax = detailBlur[i];
+
+      const shape = boxBlurGray(maskF, w, h, Math.max(3, Math.round(w / 70)));
+      let shapeMean = 0;
+      for (let i = 0; i < w * h; i++) shapeMean += shape[i];
+      shapeMean /= w * h;
+
+      for (let i = 0; i < w * h; i++) {
+        const det = Math.min(1, detailBlur[i] / dMax);
+        const amp = (2.5 + 46 * det) * strength * 2.2;
+        const delta = amp * (shape[i] - shapeMean);
+        const idx = i * 4;
+        d[idx] = clampByte(d[idx] + delta);
+        d[idx + 1] = clampByte(d[idx + 1] + delta);
+        d[idx + 2] = clampByte(d[idx + 2] + delta);
       }
     }
 
@@ -1268,15 +1404,36 @@ window.FBTricks = (function () {
       applyTiledWatermark(ctx, w, h, String(opts.wmText || sigTag || "FB Image Lab").trim(), 0.14);
     }
 
-    return { canvas: outCanvas, mask };
+    return { canvas: outCanvas, mask, soft, pitch, mode };
   }
 
+  /**
+   * Draws the reveal overlay used by the moire mode: black bars at the carrier's own
+   * pitch. Lined up with the background stripes it swallows them and leaves only the
+   * phase-shifted word showing; slid half a period the picture goes flat again.
+   */
+  function drawMoireOverlay(targetCtx, w, h, carrierPitchPx, offsetPx, opacity = 0.88) {
+    const p = Math.max(3, carrierPitchPx * 2);
+    // fillRect, not putImageData: this composites over the picture instead of
+    // replacing its pixels (putImageData ignores alpha and would wipe it).
+    targetCtx.save();
+    targetCtx.fillStyle = `rgba(0,0,0,${opacity})`;
+    for (let x = 0; x < w; x++) {
+      const phase = ((((x + offsetPx) % p) + p) % p) / p;
+      if (Math.cos(2 * Math.PI * phase) > 0) targetCtx.fillRect(x, 0, 1, h);
+    }
+    targetCtx.restore();
+  }
   return {
     createCanvas,
     generateDemoBase,
     normalizeSourceImage,
     buildTextMask,
+    boxBlurGray,
+    boxBlurRGB,
+    carrierPitch,
     renderProtectedImage,
+    drawMoireOverlay,
     extractBlockSignature
   };
 })();
@@ -1627,7 +1784,7 @@ window.FBReport = (function () {
     }
 
     const code = [
-      "FB-LAB|v3",
+      "FB-LAB|v4",
       `M:${o.mode}`,
       `P:${o.pitch}x`,
       `ST:${o.strength}%`,
@@ -1687,6 +1844,8 @@ window.FBReport = (function () {
     previewMode: "normal", // "normal" | "motion"
     autoScrollTimer: null,
     realFiles: { orig: null, fb1: null, fb2: null },
+    secondCanvas: null,
+    moireOn: true,
     activeTab: "lab"
   };
 
@@ -1733,8 +1892,39 @@ window.FBReport = (function () {
       repeat: $("repeatMask").checked,
       tiledWatermark: $("tiledWm").checked,
       embedSig: $("embedSig").checked,
-      sigTag: ($("sigTag").value || "").trim()
+      sigTag: ($("sigTag").value || "").trim(),
+      moireOffset: Number($("moireOffset").value) / 100,
+      secondCanvas: state.secondCanvas
     };
+  }
+
+  const MODE_HINTS = {
+    scroll:
+      "خدعة الحركة: الكلمة مش مقروءة وهي واقفة، وبتظهر وقت السكرول (أو دوس «محاكاة لحظة السكرول»). تنبيه بصراحة: النسخة المسروطة — سكرين شوت أو إعادة رفع — الخدعة بتفضل شغالة فيها، فالحماية هنا من التوقيع المخفي مش من الخدعة نفسها.",
+    moire:
+      "خدعة التداخل — الوضع الأساسي: الصورة الأصلية بحجمها الكامل فيها الكلمة، وأي سكرين شوت بحجم الفيد بيقتلها. حرّك شريط «إزاحة الشبكة» من 0% لـ 50%: لما الخطوط تتطابق الكلمة تبان، وعند 50% الصورة ترجع مسطحة. شيل علامة «رسم الشبكة» تشوف إن الكلمة مش موجودة أصلًا في الصورة لوحدها.",
+    hybrid:
+      "الصورة الهجينة: قوّم الموبايل قريب من عينك — تشوف الكلمة بنقشة ناعمة. بعّد الموبايل أو صغّر الصورة — تطلع صورة تانية مكانها. نفس الصورة فيها صورتين، عينك تختار واحدة حسب المسافة."
+  };
+
+  function updateModeUi() {
+    const mode = $("trickMode").value;
+    $("modeHint").textContent = MODE_HINTS[mode] || "";
+    if ($("moireField")) $("moireField").hidden = mode !== "moire";
+    if ($("hybridField")) $("hybridField").hidden = mode !== "hybrid";
+  }
+
+  function withMoireOverlay(canvas, sim) {
+    if (!canvas || !state.moireOn) return canvas;
+    const out = document.createElement("canvas");
+    out.width = canvas.width;
+    out.height = canvas.height;
+    const ctx = out.getContext("2d");
+    ctx.drawImage(canvas, 0, 0);
+    const pitch = (sim && sim.pitch) || window.FBTricks.carrierPitch(canvas.width, Number($("pitchRange").value));
+    const period = pitch * 2;
+    window.FBTricks.drawMoireOverlay(ctx, out.width, out.height, pitch, Number($("moireOffset").value) / 100 * period, 0.88);
+    return out;
   }
 
   function setCanvasToImg(imgEl, canvas) {
@@ -1746,8 +1936,10 @@ window.FBReport = (function () {
     if (!state.lastSim) return;
     const sim = state.lastSim;
     const useBlur = state.previewMode === "motion";
+    const moire = $("trickMode").value === "moire" && !useBlur;
+    const prep = (c) => (moire ? withMoireOverlay(c, sim.s0) : c);
 
-    setCanvasToImg($("imgS0"), useBlur ? sim.s0.blurCanvas : sim.s0.canvas);
+    setCanvasToImg($("imgS0"), prep(useBlur ? sim.s0.blurCanvas : sim.s0.canvas));
     setCanvasToImg($("imgS1"), useBlur ? sim.s1.blurCanvas : sim.s1.canvas);
     setCanvasToImg($("imgS2"), useBlur ? sim.s2.blurCanvas : sim.s2.canvas);
 
@@ -2045,6 +2237,23 @@ window.FBReport = (function () {
     ["trickMode", "pitchRange", "strengthRange", "repeatMask", "tiledWm", "embedSig"].forEach((id) => {
       $(id).addEventListener("change", runLabUpdate);
     });
+    $("trickMode").addEventListener("change", updateModeUi);
+    $("moireOffset").addEventListener("input", () => {
+      $("moireOffsetVal").textContent = `${$("moireOffset").value}%`;
+      renderStagePreviews();
+    });
+    $("moireOn").addEventListener("change", () => {
+      state.moireOn = $("moireOn").checked;
+      renderStagePreviews();
+    });
+    if ($("hybridInput")) $("hybridInput").addEventListener("change", async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const loaded = await loadFileToCanvas(file);
+      state.secondCanvas = loaded.canvas;
+      $("hybridSub").textContent = `تم التحميل: ${file.name} (${loaded.canvas.width}×${loaded.canvas.height})`;
+      await runLabUpdate();
+    });
     ["pitchRange", "strengthRange"].forEach((id) => {
       $(id).addEventListener("input", () => {
         $("pitchVal").textContent = `${$("pitchRange").value}×`;
@@ -2096,6 +2305,7 @@ window.FBReport = (function () {
     $("btnRunRealDiff").addEventListener("click", runRealForensicDiff);
 
     // Initial run with demo base
+    updateModeUi();
     runLabUpdate();
   }
 
