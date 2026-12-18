@@ -1940,8 +1940,10 @@ window.FBReport = (function () {
     const prep = (c) => (moire ? withMoireOverlay(c, sim.s0) : c);
 
     setCanvasToImg($("imgS0"), prep(useBlur ? sim.s0.blurCanvas : sim.s0.canvas));
-    setCanvasToImg($("imgS1"), useBlur ? sim.s1.blurCanvas : sim.s1.canvas);
-    setCanvasToImg($("imgS2"), useBlur ? sim.s2.blurCanvas : sim.s2.canvas);
+    // Same overlay on all three stages: otherwise the copy looks dead only because
+    // the grid is missing from it, which would be a fake comparison.
+    setCanvasToImg($("imgS1"), prep(useBlur ? sim.s1.blurCanvas : sim.s1.canvas));
+    setCanvasToImg($("imgS2"), prep(useBlur ? sim.s2.blurCanvas : sim.s2.canvas));
 
     // Update Scroll Simulator cards (always actual unblurred images so user scrolls live!)
     setCanvasToImg($("simFeedOrig"), sim.s0.canvas);
