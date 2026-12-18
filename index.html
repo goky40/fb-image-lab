@@ -5,6 +5,26 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0f172a" />
   <title>FB Image Lab — مختبر خدع وحماية صور فيسبوك</title>
+  <meta name="description" content="مختبر خدع بصرية لصور فيسبوك: تخفي كلمة جوه الصورة تبان وقت السكرول، وتحاكي ضغط فيسبوك وإعادة الرفع، وتقيس التدمير الحقيقي لصورتك. كل حاجة بتتحسب على جهازك." />
+  <link rel="canonical" href="https://goky40.github.io/fb-image-lab/" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png" />
+  <link rel="icon" href="icon-192.png" sizes="192x192" type="image/png" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="FB Image Lab" />
+  <meta property="og:locale" content="ar_EG" />
+  <meta property="og:title" content="FB Image Lab — خدع بصرية وحماية صور فيسبوك" />
+  <meta property="og:description" content="اخفي كلمة جوه صورتك تبان وقت السكرول، وقيس اللي فيسبوك بيعمله فيها — كله محلياً على جهازك." />
+  <meta property="og:url" content="https://goky40.github.io/fb-image-lab/" />
+  <meta property="og:image" content="https://goky40.github.io/fb-image-lab/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="مثال حقيقي: كلمة مخفية بشرايط رأسية جوه صورة بشرايط أفقية" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="FB Image Lab — خدع بصرية وحماية صور فيسبوك" />
+  <meta name="twitter:description" content="اخفي كلمة جوه صورتك تبان وقت السكرول، وقيس اللي فيسبوك بيعمله فيها — كله محلياً على جهازك." />
+  <meta name="twitter:image" content="https://goky40.github.io/fb-image-lab/og-image.png" />
   <style>
 /* FB Image Lab v2.0 — Mobile-First Dark Forensic UI */
 :root {
@@ -578,10 +598,10 @@ tr.best-row {
     <!-- Top Bar -->
     <header class="top-header">
       <div class="brand">
-        <h1>FB Image Lab <span class="badge">v2.0 PWA</span></h1>
+        <h1>FB Image Lab <span class="badge">v3.0 PWA</span></h1>
         <p>مختبر خدع السكرول البصرية، فحص ضغط فيسبوك الحقيقي، والحفظ المباشر للموبايل</p>
       </div>
-      <div class="badge" id="statusLine">جاهز</div>
+      <div class="badge" id="statusLine" role="status" aria-live="polite">جاهز</div>
     </header>
 
     <!-- Ultra-Compact Token-Saving Report Dock -->
@@ -593,14 +613,14 @@ tr.best-row {
         </div>
         <button class="btn btn-success btn-sm" id="btnCopyReport">نسخ الكود</button>
       </div>
-      <textarea class="report-code" id="reportCode" readonly rows="2"></textarea>
+      <textarea class="report-code" id="reportCode" readonly rows="2" aria-label="كود التقرير المضغوط"></textarea>
     </section>
 
     <!-- Navigation Tabs -->
-    <nav class="tabs">
-      <button class="tab-btn active" data-tab="lab">1. المختبر والتوليد</button>
-      <button class="tab-btn" data-tab="scroll">2. محاكي السكرول</button>
-      <button class="tab-btn" data-tab="real">3. الفحص الحقيقي (فيسبوك)</button>
+    <nav class="tabs" role="tablist" aria-label="أقسام المختبر">
+      <button class="tab-btn active" data-tab="lab" role="tab" aria-selected="true" aria-controls="tab-lab">1. المختبر والتوليد</button>
+      <button class="tab-btn" data-tab="scroll" role="tab" aria-selected="false" aria-controls="tab-scroll">2. محاكي السكرول</button>
+      <button class="tab-btn" data-tab="real" role="tab" aria-selected="false" aria-controls="tab-real">3. الفحص الحقيقي (فيسبوك)</button>
     </nav>
 
     <!-- TAB 1: Generator & Simulator -->
@@ -611,14 +631,14 @@ tr.best-row {
         </div>
 
         <div class="upload-box" id="baseUploadBox" style="margin-bottom: 12px;">
-          <input type="file" id="baseImageInput" accept="image/*" />
+          <input type="file" id="baseImageInput" accept="image/*" aria-label="اختيار صورة من الاستوديو" />
           <div class="upload-label">اضغط هنا لاختيار صورة من الاستوديو (أو اتركه للتجربة على التصميم الجاهز)</div>
-          <div class="upload-sub" id="baseUploadSub">يتم معالجة الصورة محلياً 100% داخل جهازك</div>
+          <div class="upload-sub" id="baseUploadSub">يتم معالجة الصورة داخل متصفحك، من غير رفع للسيرفر</div>
         </div>
 
         <div class="controls-grid">
           <div class="field">
-            <label>نوع الخدعة البصرية</label>
+            <label for="trickMode">نوع الخدعة البصرية</label>
             <select id="trickMode">
               <option value="scroll">كشف الحركة بالسكرول (أفقي × رأسي)</option>
               <option value="moire">تداخل Moiré (عكس طور الموجة)</option>
@@ -626,26 +646,27 @@ tr.best-row {
             </select>
           </div>
           <div class="field">
-            <label>الكلمة المخفية (عربي أو إنجليزي)</label>
+            <label for="secretText">الكلمة المخفية (عربي أو إنجليزي)</label>
             <input type="text" id="secretText" value="الأصلي" maxlength="24" />
           </div>
           <div class="field">
-            <label>مقاس التردد (Pitch) <span class="val" id="pitchVal">2px</span></label>
-            <input type="range" id="pitchRange" min="1" max="6" step="1" value="2" />
+            <label for="pitchRange">كثافة التردد <span class="val" id="pitchVal">2×</span></label>
+            <input type="range" id="pitchRange" min="1" max="6" step="1" value="2" aria-label="كثافة التردد" aria-describedby="pitchHint" />
+            <div class="upload-sub" id="pitchHint" style="text-align:start;margin-top:4px;">التردد بيتقاس نسبةً لعرض الصورة، فبيبان بنفس الكثافة على المقاسات المعتادة.</div>
           </div>
           <div class="field">
-            <label>قوة التأثير <span class="val" id="strengthVal">42%</span></label>
-            <input type="range" id="strengthRange" min="10" max="85" step="1" value="42" />
+            <label for="strengthRange">قوة التأثير <span class="val" id="strengthVal">42%</span></label>
+            <input type="range" id="strengthRange" min="10" max="85" step="1" value="42" aria-label="قوة التأثير" />
           </div>
           <div class="field">
-            <label>اسم التوقيع الرقمي / العلامة المائية</label>
-            <input type="text" id="sigTag" value="ALBER-OPBR" maxlength="12" />
+            <label for="sigTag">اسم التوقيع الرقمي / العلامة المائية (اختياري)</label>
+            <input type="text" id="sigTag" value="" maxlength="12" placeholder="اسمك أو علامتك" autocomplete="off" />
           </div>
         </div>
 
         <div class="check-row">
           <label class="check-item"><input type="checkbox" id="repeatMask" /> تكرار الكلمة المخفية</label>
-          <label class="check-item"><input type="checkbox" id="tiledWm" /> علامة مائية شبكية شفافة (Anti-AI)</label>
+          <label class="check-item"><input type="checkbox" id="tiledWm" /> علامة مائية شبكية شفافة</label>
           <label class="check-item"><input type="checkbox" id="embedSig" checked /> زرع توقيع رقمي مخفي بالبكسلات</label>
         </div>
 
@@ -656,7 +677,7 @@ tr.best-row {
           <button class="btn" id="btnOpenModal">عرض كامل</button>
         </div>
         <div class="btn-row">
-          <button class="btn btn-warn" id="btnSweep">فحص تلقائي (Auto-Sweep 1–6px)</button>
+          <button class="btn btn-warn" id="btnSweep">فحص تلقائي (Auto-Sweep 1–6×)</button>
           <button class="btn" id="btnToggleBlur">محاكاة لحظة السكرول (Motion Blur 24px)</button>
         </div>
       </div>
@@ -682,7 +703,7 @@ tr.best-row {
 
       <!-- Auto-Sweep Calibration Table -->
       <div class="card" style="margin-top: 12px;">
-        <div class="card-title"><span>نتائج المعايرة التلقائية (Auto-Sweep 1px – 6px)</span></div>
+        <div class="card-title"><span>نتائج المعايرة التلقائية (Auto-Sweep 1–6×)</span></div>
         <div class="table-wrap">
           <table>
             <thead>
@@ -745,17 +766,17 @@ tr.best-row {
 
         <div class="grid-3">
           <div class="upload-box" id="realOrigBox">
-            <input type="file" id="realOrigInput" accept="image/*" />
+            <input type="file" id="realOrigInput" accept="image/*" aria-label="رفع الصورة الأصلية قبل الرفع" />
             <div class="upload-label">1. الأصلية (قبل الرفع)</div>
             <div class="upload-sub" id="realOrigSub">مطلوب</div>
           </div>
           <div class="upload-box" id="realFb1Box">
-            <input type="file" id="realFb1Input" accept="image/*" />
+            <input type="file" id="realFb1Input" accept="image/*" aria-label="رفع الصورة بعد الرفعة الأولى من فيسبوك" />
             <div class="upload-label">2. بعد الرفعة الأولى من فيسبوك</div>
             <div class="upload-sub" id="realFb1Sub">مطلوب</div>
           </div>
           <div class="upload-box" id="realFb2Box">
-            <input type="file" id="realFb2Input" accept="image/*" />
+            <input type="file" id="realFb2Input" accept="image/*" aria-label="رفع السكرين شوت أو نسخة إعادة الرفع (اختياري)" />
             <div class="upload-label">3. السكرين شوت / إعادة الرفع</div>
             <div class="upload-sub" id="realFb2Sub">اختياري</div>
           </div>
@@ -799,7 +820,7 @@ tr.best-row {
     </div>
   </div>
 
-  <div class="toast" id="toast"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script>
 /* js/tricks.js — Core Pixel Processing, Optical Traps & Ownership Signatures */
@@ -882,16 +903,11 @@ window.FBTricks = (function () {
    * Scales an uploaded Image to a target max dimension while preserving aspect ratio (even dims).
    */
   function normalizeSourceImage(img, maxDim = 1080) {
-    let w = img.naturalWidth || img.width;
-    let h = img.naturalHeight || img.height;
-    if (Math.max(w, h) > maxDim) {
-      const ratio = maxDim / Math.max(w, h);
-      w = Math.round(w * ratio);
-      h = Math.round(h * ratio);
-    }
-    // Keep dimensions divisible by 16 for clean block alignment
-    w = Math.max(256, Math.floor(w / 16) * 16);
-    h = Math.max(256, Math.floor(h / 16) * 16);
+    const sourceW = img.naturalWidth || img.width;
+    const sourceH = img.naturalHeight || img.height;
+    const scale = Math.min(1, maxDim / Math.max(sourceW, sourceH));
+    const w = Math.max(1, Math.round(sourceW * scale));
+    const h = Math.max(1, Math.round(sourceH * scale));
     const c = createCanvas(w, h);
     const ctx = c.getContext("2d");
     ctx.drawImage(img, 0, 0, w, h);
@@ -908,37 +924,45 @@ window.FBTricks = (function () {
     ctx.fillRect(0, 0, w, h);
 
     const safeText = (text || "الأصلي").trim();
-    ctx.fillStyle = "#fff";
+    ctx.strokeStyle = "#fff";
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
-    if (repeat) {
-      const fSize = Math.max(42, Math.floor(w / 8.5));
+    // Outline-only mask: the letter strokes carry the stripe change, so the word stays
+    // readable instead of collapsing into a solid striped block.
+    const drawStroked = (label, cx, cy, fSize) => {
       ctx.font = `900 ${fSize}px system-ui, "Segoe UI", Tahoma, Arial, sans-serif`;
+      ctx.lineWidth = Math.max(1.25, fSize * 0.065);
+      ctx.strokeText(label, cx, cy);
+    };
+
+    if (repeat) {
+      const fSize = Math.min(w / 8.5, h / 5);
       const rows = 3;
       const cols = 2;
       for (let r = 0; r < rows; r++) {
         for (let col = 0; col < cols; col++) {
           const cx = ((col + 0.5) / cols) * w;
           const cy = ((r + 0.5) / rows) * h;
-          ctx.fillText(safeText, cx, cy);
+          drawStroked(safeText, cx, cy, fSize);
         }
       }
     } else {
-      let fSize = Math.floor(w * 0.22);
+      let fSize = Math.min(w * 0.26, h * 0.58);
       ctx.font = `900 ${fSize}px system-ui, "Segoe UI", Tahoma, Arial, sans-serif`;
       let measured = ctx.measureText(safeText).width;
       if (measured > w * 0.84) {
-        fSize = Math.max(36, Math.floor(fSize * ((w * 0.84) / measured)));
-        ctx.font = `900 ${fSize}px system-ui, "Segoe UI", Tahoma, Arial, sans-serif`;
+        fSize = fSize * ((w * 0.84) / measured);
       }
-      ctx.fillText(safeText, w / 2, h / 2);
+      drawStroked(safeText, w / 2, h / 2, fSize);
     }
 
     const data = ctx.getImageData(0, 0, w, h).data;
     const mask = new Float32Array(w * h);
     for (let i = 0; i < w * h; i++) {
-      mask[i] = data[i * 4] > 127 ? 1 : 0;
+      mask[i] = data[i * 4] / 255;
     }
     return mask;
   }
@@ -1012,8 +1036,8 @@ window.FBTricks = (function () {
    * Embeds a robust redundant ownership signature into 16x16 block luminance differences.
    * Survives mild JPEG compression significantly better than 1-bit LSB.
    */
-  function embedBlockSignature(imgData, w, h, tag = "ALBER-OPBR") {
-    const cleanTag = (tag || "ALBER-OPBR").slice(0, 12).padEnd(12, " ");
+  function embedBlockSignature(imgData, w, h, tag) {
+    const cleanTag = String(tag || "").slice(0, 12).padEnd(12, " ");
     const payload = "FB!" + cleanTag; // 15 bytes = 120 bits
     const bits = [];
     for (let i = 0; i < payload.length; i++) {
@@ -1125,7 +1149,7 @@ window.FBTricks = (function () {
    * Applies an optional subtle Anti-AI tiled diagonal watermark overlay.
    */
   function applyTiledWatermark(ctx, w, h, label, opacity = 0.14) {
-    const text = (label || "ALBER OPBR").trim();
+    const text = (label || "FB Image Lab").trim();
     ctx.save();
     ctx.globalAlpha = opacity;
     ctx.fillStyle = "#ffffff";
@@ -1166,7 +1190,11 @@ window.FBTricks = (function () {
     const d = imgData.data;
 
     const mode = opts.mode || "scroll";
-    const pitch = Math.max(1, Number(opts.pitch) || 2);
+    const pitchFactor = Math.max(1, Number(opts.pitch) || 2);
+    // The slider is a density factor, not an absolute pixel pitch: the stripe period
+    // scales with the canvas width so a 3200px image and a 400px image keep the same
+    // relative stripe density and the word keeps the same size in the frame.
+    const pitch = Math.max(1, (pitchFactor * w) / 800);
     const strength = Math.max(5, Math.min(90, Number(opts.strength) || 40)) / 100;
     const text = opts.text || "الأصلي";
     const repeat = Boolean(opts.repeat);
@@ -1176,18 +1204,21 @@ window.FBTricks = (function () {
     if (mode === "scroll") {
       // Horizontal stripes in background vs Vertical stripes inside text mask
       // During vertical scroll, horizontal stripes blur into gray while vertical stripes persist sharply
-      const amp = 115 * strength;
+      const amp = 82 * strength;
+      const carrier = Math.PI / pitch;
+      const columns = Float32Array.from({ length: w }, (_, x) => Math.cos(x * carrier));
       for (let y = 0; y < h; y++) {
-        const horiz = (Math.floor(y / pitch) % 2 === 0) ? 1 : -1;
+        const horiz = Math.cos(y * carrier);
         for (let x = 0; x < w; x++) {
           const i = y * w + x;
           const idx = i * 4;
-          const vert = (Math.floor(x / pitch) % 2 === 0) ? 1 : -1;
-          const wave = mask[i] > 0.5 ? vert : horiz;
-          const delta = wave * amp;
-          d[idx] = clamp(d[idx] + delta);
-          d[idx + 1] = clamp(d[idx + 1] + delta);
-          d[idx + 2] = clamp(d[idx + 2] + delta);
+          const m = mask[i];
+          const delta = amp * ((1 - m) * horiz + 1.35 * m * columns[x]);
+          // A low-contrast contour supports readability after motion or screen scaling.
+          const contour = m * strength * 0.90;
+          for (let c = 0; c < 3; c++) {
+            d[idx + c] = clamp(d[idx + c] * (1 - contour) + 235 * contour + delta);
+          }
         }
       }
     } else if (mode === "moire") {
@@ -1226,14 +1257,15 @@ window.FBTricks = (function () {
       }
     }
 
-    if (opts.embedSig) {
-      embedBlockSignature(imgData, w, h, opts.sigTag || "ALBER-OPBR");
+    const sigTag = String(opts.sigTag || "").trim();
+    if (opts.embedSig && sigTag) {
+      embedBlockSignature(imgData, w, h, sigTag);
     }
 
     ctx.putImageData(imgData, 0, 0);
 
     if (opts.tiledWatermark) {
-      applyTiledWatermark(ctx, w, h, opts.wmText || opts.sigTag || "ALBER OPBR", 0.14);
+      applyTiledWatermark(ctx, w, h, String(opts.wmText || sigTag || "FB Image Lab").trim(), 0.14);
     }
 
     return { canvas: outCanvas, mask };
@@ -1281,8 +1313,8 @@ window.FBAnalyzer = (function () {
    * Simulates JPEG compression + optional non-integer rescale (like screenshot/reupload).
    */
   async function simulateStage(srcCanvas, scale = 1.0, jpegQuality = 0.80) {
-    const targetW = Math.max(64, Math.round(srcCanvas.width * scale));
-    const targetH = Math.max(64, Math.round(srcCanvas.height * scale));
+    const targetW = Math.max(1, Math.round(srcCanvas.width * scale));
+    const targetH = Math.max(1, Math.round(srcCanvas.height * scale));
     const tmp = window.FBTricks.createCanvas(targetW, targetH);
     const ctx = tmp.getContext("2d");
     ctx.imageSmoothingEnabled = true;
@@ -1307,7 +1339,7 @@ window.FBAnalyzer = (function () {
    * Applies vertical motion blur (default 24px) to visually simulate fast vertical scrolling
    * and returns both the blurred canvas and a Scroll Visibility Score (SVS).
    */
-  function computeScrollMotionBlur(canvas, mask, blurPx = 24) {
+  function computeScrollMotionBlur(canvas, mask, blurPx = 24, origW = canvas.width, origH = canvas.height) {
     const w = canvas.width;
     const h = canvas.height;
     const src = canvas.getContext("2d").getImageData(0, 0, w, h).data;
@@ -1348,13 +1380,10 @@ window.FBAnalyzer = (function () {
     // High SVS means the hidden text stripes strongly survive vertical scroll motion while bg smooths out.
     let svs = 0;
     if (mask) {
-      const maskScaleX = Math.sqrt(mask.length / (w * h));
       let inEnergy = 0, inCount = 0;
       let outEnergy = 0, outCount = 0;
 
       // Build resized mask lookup if canvas dimensions differ from original mask
-      const origW = Math.round(w * maskScaleX);
-      const origH = Math.round(h * maskScaleX);
 
       for (let y = 1; y < h - 1; y += 2) {
         for (let x = 1; x < w - 1; x += 2) {
@@ -1365,7 +1394,7 @@ window.FBAnalyzer = (function () {
           const gx = Math.abs(lumR - lum);
 
           let mVal = 0;
-          if (mask.length === w * h) {
+          if (origW === w && origH === h) {
             mVal = mask[y * w + x];
           } else {
             const mx = Math.min(origW - 1, Math.floor((x / w) * origW));
@@ -1508,14 +1537,15 @@ window.FBAnalyzer = (function () {
 
     const mb0 = computeScrollMotionBlur(s0Canvas, mask, 24);
     const mb1 = computeScrollMotionBlur(s1.canvas, mask, 24);
-    const mb2 = computeScrollMotionBlur(s2.canvas, mask, 24);
+    const mb2 = computeScrollMotionBlur(s2.canvas, mask, 24, s0Canvas.width, s0Canvas.height);
 
     const diff1 = compareCanvases(s0Canvas, s1.canvas, false);
     const diff2 = compareCanvases(s0Canvas, s2.canvas, true);
 
-    const sig0 = opts.embedSig ? window.FBTricks.extractBlockSignature(s0Canvas) : null;
-    const sig1 = opts.embedSig ? window.FBTricks.extractBlockSignature(s1.canvas) : null;
-    const sig2 = opts.embedSig ? window.FBTricks.extractBlockSignature(s2.canvas) : null;
+    const useSig = Boolean(opts.embedSig && String(opts.sigTag || "").trim());
+    const sig0 = useSig ? window.FBTricks.extractBlockSignature(s0Canvas) : null;
+    const sig1 = useSig ? window.FBTricks.extractBlockSignature(s1.canvas) : null;
+    const sig2 = useSig ? window.FBTricks.extractBlockSignature(s2.canvas) : null;
 
     return {
       opts,
@@ -1590,23 +1620,23 @@ window.FBReport = (function () {
         : "WEAK_GAP";
 
     let sigPart = "";
-    if (o.embedSig) {
+    if (o.embedSig && String(o.sigTag || "").trim()) {
       const f1 = sim.s1.sig && sim.s1.sig.found ? "OK" : "NO";
       const f2 = sim.s2.sig && sim.s2.sig.found ? "OK" : "NO";
       sigPart = `|SIG:${f1}/${f2}`;
     }
 
     const code = [
-      "FB-LAB|v2",
+      "FB-LAB|v3",
       `M:${o.mode}`,
-      `P:${o.pitch}px`,
+      `P:${o.pitch}x`,
       `ST:${o.strength}%`,
       `D:${dims}`,
       `S0:${sim.s0.sizeKB}K/svs${sim.s0.svs}`,
       `S1:${sim.s1.sizeKB}K/p${sim.s1.psnr}/hfr${sim.s1.hfr}%/svs${sim.s1.svs}`,
       `S2:${sim.s2.sizeKB}K/0.73x/p${sim.s2.psnr}/hfr${sim.s2.hfr}%/svs${sim.s2.svs}`,
       `GAP:${gap}`,
-      bestPitch ? `BEST:${bestPitch}px` : "BEST:-",
+      bestPitch ? `BEST:${bestPitch}x` : "BEST:-",
       `V:${verdict}`
     ].join("|") + sigPart;
 
@@ -1703,7 +1733,7 @@ window.FBReport = (function () {
       repeat: $("repeatMask").checked,
       tiledWatermark: $("tiledWm").checked,
       embedSig: $("embedSig").checked,
-      sigTag: ($("sigTag").value || "ALBER-OPBR").trim()
+      sigTag: ($("sigTag").value || "").trim()
     };
   }
 
@@ -1750,7 +1780,7 @@ window.FBReport = (function () {
       state.baseCanvas = window.FBTricks.generateDemoBase(960);
     }
     const opts = readControls();
-    $("pitchVal").textContent = `${opts.pitch}px`;
+    $("pitchVal").textContent = `${opts.pitch}×`;
     $("strengthVal").textContent = `${opts.strength}%`;
 
     $("statusLine").textContent = "جاري المعالجة وحساب محاكاة فيسبوك...";
@@ -1768,7 +1798,7 @@ window.FBReport = (function () {
   async function handleAutoSweep() {
     const btn = $("btnSweep");
     btn.disabled = true;
-    btn.textContent = "جاري فحص 1px إلى 6px...";
+    btn.textContent = "جاري فحص 1× إلى 6×...";
     try {
       const opts = readControls();
       const res = await window.FBAnalyzer.runAutoSweep(state.baseCanvas, opts);
@@ -1780,7 +1810,7 @@ window.FBReport = (function () {
         const tr = document.createElement("tr");
         if (r.pitch === res.bestPitch) tr.className = "best-row";
         tr.innerHTML = `
-          <td>${r.pitch}px</td>
+          <td>${r.pitch}×</td>
           <td>${r.s0Svs}</td>
           <td>${r.s1Svs}</td>
           <td>${r.s2Svs}</td>
@@ -1792,10 +1822,10 @@ window.FBReport = (function () {
 
       $("pitchRange").value = res.bestPitch;
       await runLabUpdate();
-      showToast(`أفضل مقاس حسب الاختبار: ${res.bestPitch}px`);
+      showToast(`أفضل كثافة حسب الاختبار: ${res.bestPitch}×`);
     } finally {
       btn.disabled = false;
-      btn.textContent = "فحص تلقائي (Auto-Sweep 1–6px)";
+      btn.textContent = "فحص تلقائي (Auto-Sweep 1–6×)";
     }
   }
 
@@ -1805,7 +1835,7 @@ window.FBReport = (function () {
   async function saveOriginalNative() {
     if (!state.lastSim) return;
     const blob = state.lastSim.s0.blob;
-    const filename = `fb_trap_${state.lastSim.opts.mode}_${state.lastSim.opts.pitch}px.png`;
+    const filename = `fb_trap_${state.lastSim.opts.mode}_${state.lastSim.opts.pitch}x.png`;
 
     // 1) Preferred on Mobile HTTPS (GitHub Pages): Native OS Share Sheet -> Save Image
     try {
@@ -1977,7 +2007,11 @@ window.FBReport = (function () {
       btn.addEventListener("click", () => {
         const target = btn.dataset.tab;
         state.activeTab = target;
-        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".tab-btn").forEach((b) => {
+          b.classList.remove("active");
+          b.setAttribute("aria-selected", "false");
+        });
+        btn.setAttribute("aria-selected", "true");
         document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
         btn.classList.add("active");
         $("tab-" + target).classList.add("active");
@@ -2013,7 +2047,7 @@ window.FBReport = (function () {
     });
     ["pitchRange", "strengthRange"].forEach((id) => {
       $(id).addEventListener("input", () => {
-        $("pitchVal").textContent = `${$("pitchRange").value}px`;
+        $("pitchVal").textContent = `${$("pitchRange").value}×`;
         $("strengthVal").textContent = `${$("strengthRange").value}%`;
       });
     });
@@ -2068,6 +2102,14 @@ window.FBReport = (function () {
   document.addEventListener("DOMContentLoaded", init);
 })();
 
+  </script>
+  <script>
+/* Offline shell: register the service worker after load so it never delays first paint. */
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("sw.js").catch(function () {});
+  });
+}
   </script>
 </body>
 </html>
