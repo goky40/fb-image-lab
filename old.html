@@ -1,0 +1,2094 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مختبر فحص الصور وكود التقرير المضغوط (FB Image Trap & Compact Report Lab)</title>
+
+  <!-- Google Fonts: Cairo for Arabic UI & JetBrains Mono for ultra-compact code report -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Cairo', 'Tajawal', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            lab: {
+              bg: '#0b1120',
+              card: '#111827',
+              border: '#1e293b',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Cairo', 'Tajawal', system-ui, -apple-system, sans-serif;
+      background-color: #0b1120;
+      color: #f1f5f9;
+      overflow-x: hidden;
+    }
+
+    /* Crisp 1:1 pixel rendering for optical grating previews */
+    .pixel-crisp {
+      image-rendering: -moz-crisp-edges;
+      image-rendering: -webkit-crisp-edges;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    /* Custom sleek range slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 9999px;
+      background: #1e293b;
+      border: 1px solid #334155;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      margin-top: -6px;
+      background-color: #22d3ee;
+      height: 18px;
+      width: 18px;
+      border-radius: 9999px;
+      border: 2px solid #0b1120;
+      box-shadow: 0 0 10px rgba(34, 211, 238, 0.55);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+    input[type="range"]::-moz-range-track {
+      height: 6px;
+      border-radius: 9999px;
+      background: #1e293b;
+      border: 1px solid #334155;
+    }
+    input[type="range"]::-moz-range-thumb {
+      background-color: #22d3ee;
+      height: 18px;
+      width: 18px;
+      border-radius: 9999px;
+      border: 2px solid #0b1120;
+    }
+
+    /* Subtle dark scrollbars */
+    .lab-scroll::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    .lab-scroll::-webkit-scrollbar-track {
+      background: #0b1120;
+      border-radius: 9999px;
+    }
+    .lab-scroll::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+    .lab-scroll::-webkit-scrollbar-thumb:hover {
+      background: #22d3ee;
+    }
+
+    /* Subtle checkerboard behind image canvases */
+    .canvas-bg {
+      background-color: #070b14;
+      background-image:
+        linear-gradient(45deg, #0f172a 25%, transparent 25%),
+        linear-gradient(-45deg, #0f172a 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #0f172a 75%),
+        linear-gradient(-45deg, transparent 75%, #0f172a 75%);
+      background-size: 14px 14px;
+      background-position: 0 0, 0 7px, 7px -7px, -7px 0;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-[#0b1120] text-slate-100 antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
+  <div style="background:#0f172a;border-bottom:1px solid #334155;padding:12px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-family:Cairo,system-ui,sans-serif;">
+    <span style="color:#94a3b8;font-size:14px;">دي النسخة القديمة من الأداة (v2) — زي ما كانت بالظبط، من غير أي تعديل في شغلها.</span>
+    <a href="./index.html" style="background:#38bdf8;color:#0b1120;font-weight:700;text-decoration:none;padding:8px 14px;border-radius:10px;font-size:14px;">روح للنسخة الجديدة v4</a>
+  </div>
+
+  <!-- Toast Notification Container (No alert() or confirm() used anywhere) -->
+  <div id="toastContainer" class="fixed bottom-4 left-4 z-50 flex flex-col gap-2 max-w-xs sm:max-w-sm pointer-events-none"></div>
+
+  <!-- ======================================================================= -->
+  <!-- TOP HEADER & CLEAR TWO-TAB NAVIGATION                                   -->
+  <!-- ======================================================================= -->
+  <header class="sticky top-0 z-30 border-b border-slate-800 bg-[#0b1120]/95 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-3 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500/20 to-indigo-500/25 border border-cyan-400/40 flex items-center justify-center shrink-0 shadow-lg shadow-cyan-500/10">
+            <svg class="w-6 h-6 text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-base sm:text-xl font-black tracking-tight text-white leading-tight">
+              مختبر فحص الصور وكود التقرير المضغوط
+            </h1>
+            <p class="text-[11px] sm:text-xs text-slate-400 font-medium">
+              FB Image Trap & Compact Report Lab — ارفع صورتك واحصل على كود تقرير موفّر للتوكين فوراً
+            </p>
+          </div>
+        </div>
+
+        <!-- Busy Processing Pill -->
+        <div id="busyPill" class="hidden items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 text-xs font-bold">
+          <svg class="w-3.5 h-3.5 animate-spin" viewBox="0 0 24 24" fill="none">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+          </svg>
+          <span id="busyLabel">جاري المعالجة...</span>
+        </div>
+      </div>
+
+      <!-- TWO MAIN TABS RIGHT AT THE VERY TOP -->
+      <nav class="grid grid-cols-1 sm:grid-cols-2 gap-2 p-1.5 rounded-2xl bg-[#111827] border border-slate-800" role="tablist">
+        <button id="tabBtnSim" type="button" role="tab" aria-selected="true" class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition bg-gradient-to-l from-cyan-500/20 to-indigo-500/20 text-cyan-300 border border-cyan-400/50 shadow-md shadow-cyan-950/40">
+          <span class="w-6 h-6 rounded-lg bg-cyan-500/20 text-cyan-300 flex items-center justify-center font-mono text-xs font-black shrink-0">1</span>
+          <span>وضع التجربة والمحاكاة (ارفع صورتك + طبّق الخدعة)</span>
+        </button>
+
+        <button id="tabBtnReal" type="button" role="tab" aria-selected="false" class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition text-slate-400 hover:text-white border border-transparent hover:bg-slate-800/50">
+          <span class="w-6 h-6 rounded-lg bg-slate-800 text-slate-400 flex items-center justify-center font-mono text-xs font-black shrink-0">2</span>
+          <span>وضع الفحص الحقيقي (قارن صورك الفعلية من فيسبوك)</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ======================================================================= -->
+  <!-- MAIN WORKSPACE                                                          -->
+  <!-- ======================================================================= -->
+  <main class="max-w-7xl mx-auto px-3 sm:px-5 py-4 space-y-5">
+
+    <!-- ===================================================================== -->
+    <!-- ABOVE-THE-FOLD HERO ROW: ELEMENT A (UPLOAD ZONE) + ELEMENT B (REPORT) -->
+    <!-- BOTH ARE IMMEDIATELY VISIBLE RIGHT ON LOAD!                           -->
+    <!-- ===================================================================== -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+
+      <!-- ELEMENT A: PROMINENT IMAGE UPLOAD ZONE (7 columns on desktop) -->
+      <div class="lg:col-span-7 rounded-2xl bg-[#111827] border border-slate-800 p-4 shadow-xl flex flex-col justify-between gap-3">
+
+        <!-- TAB 1 UPLOAD ZONE -->
+        <div id="uploadPanelSim" class="flex flex-col h-full justify-between gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-sm sm:text-base font-extrabold text-white flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 shadow-[0_0_8px_#22d3ee]"></span>
+              1. منطقة رفع صورتك للتجربة (Image Upload Zone)
+            </h2>
+            <button id="btnUseSample" type="button" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-cyan-300 transition active:scale-95">
+              استخدام صورة تجريبية جاهزة
+            </button>
+          </div>
+
+          <!-- Big Unmistakable Dashed Dropzone -->
+          <label id="simDropZone" for="simFileInput" class="group relative flex-1 min-h-[168px] flex flex-col sm:flex-row items-center justify-center gap-4 p-4 rounded-2xl border-2 border-dashed border-cyan-400/70 hover:border-cyan-300 bg-gradient-to-br from-cyan-950/30 via-[#0b1120] to-indigo-950/30 hover:from-cyan-950/45 hover:to-indigo-950/45 cursor-pointer transition shadow-inner">
+            <!-- Thumbnail preview of currently loaded source -->
+            <div class="w-28 h-20 sm:w-32 sm:h-24 rounded-xl overflow-hidden border border-slate-700 bg-slate-950 shrink-0 flex items-center justify-center shadow-lg">
+              <canvas id="simSourceThumb" class="w-full h-full object-cover"></canvas>
+            </div>
+
+            <div class="text-center sm:text-right space-y-1.5">
+              <div class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-cyan-500 group-hover:bg-cyan-400 text-slate-950 font-black text-xs sm:text-sm shadow-lg shadow-cyan-500/20 transition">
+                <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+                </svg>
+                <span>اضغط لاختيار صورة أو اسحبها هنا</span>
+              </div>
+              <p class="text-xs text-slate-300 font-semibold">
+                يدعم <span class="font-mono text-cyan-300" dir="ltr">JPG / PNG / WebP</span> — المعالجة محلياً 100% على جهازك
+              </p>
+              <div class="text-[11px] text-slate-400 font-mono flex flex-wrap items-center justify-center sm:justify-start gap-2" dir="ltr">
+                <span id="simSourceName" class="text-indigo-300 font-sans font-bold">صورة تجريبية جاهزة</span>
+                <span>•</span>
+                <span id="simSourceDims" class="text-cyan-300">800×600</span>
+              </div>
+            </div>
+            <input id="simFileInput" type="file" accept="image/*" class="hidden" />
+          </label>
+        </div>
+
+        <!-- TAB 2 UPLOAD ZONE (3 REAL AUDIT SLOTS) -->
+        <div id="uploadPanelReal" class="hidden flex-col h-full justify-between gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-sm sm:text-base font-extrabold text-white flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-indigo-400 shadow-[0_0_8px_#818cf8]"></span>
+              ارفع صورك الفعلية من فيسبوك للمقارنة الحقيقية
+            </h2>
+            <button id="btnRealClear" type="button" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition">
+              مسح الكل
+            </button>
+          </div>
+
+          <!-- 3 Big Unmistakable Drag-and-Drop Slots Side-by-Side -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 flex-1">
+            <!-- Slot 1: Original (Required) -->
+            <label id="realSlot1" for="realFile1" class="real-drop-slot group relative flex flex-col items-center justify-center p-3 rounded-2xl border-2 border-dashed border-cyan-400/70 hover:border-cyan-300 bg-[#0b1120] hover:bg-cyan-950/20 cursor-pointer text-center gap-2 transition min-h-[135px]">
+              <span class="absolute top-2 left-2 text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300">مطلوب</span>
+              <img id="realThumb1" alt="" class="hidden w-full h-16 object-cover rounded-lg border border-slate-700" />
+              <div id="realEmpty1" class="w-9 h-9 rounded-xl bg-cyan-500/15 text-cyan-400 flex items-center justify-center">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+                </svg>
+              </div>
+              <div class="space-y-0.5">
+                <div class="text-xs font-extrabold text-white">الصورة 1: الأصلية</div>
+                <div id="realMeta1" class="text-[10px] text-slate-400 font-mono" dir="ltr">قبل الرفع على فيسبوك</div>
+              </div>
+              <input id="realFile1" type="file" accept="image/*" class="hidden" />
+            </label>
+
+            <!-- Slot 2: After FB Upload 1 (Required) -->
+            <label id="realSlot2" for="realFile2" class="real-drop-slot group relative flex flex-col items-center justify-center p-3 rounded-2xl border-2 border-dashed border-indigo-400/70 hover:border-indigo-300 bg-[#0b1120] hover:bg-indigo-950/20 cursor-pointer text-center gap-2 transition min-h-[135px]">
+              <span class="absolute top-2 left-2 text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300">مطلوب</span>
+              <img id="realThumb2" alt="" class="hidden w-full h-16 object-cover rounded-lg border border-slate-700" />
+              <div id="realEmpty2" class="w-9 h-9 rounded-xl bg-indigo-500/15 text-indigo-400 flex items-center justify-center">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+                </svg>
+              </div>
+              <div class="space-y-0.5">
+                <div class="text-xs font-extrabold text-white">الصورة 2: بعد الرفعة 1</div>
+                <div id="realMeta2" class="text-[10px] text-slate-400 font-mono" dir="ltr">المحملة من فيسبوك</div>
+              </div>
+              <input id="realFile2" type="file" accept="image/*" class="hidden" />
+            </label>
+
+            <!-- Slot 3: Thief / Screenshot (Optional) -->
+            <label id="realSlot3" for="realFile3" class="real-drop-slot group relative flex flex-col items-center justify-center p-3 rounded-2xl border-2 border-dashed border-amber-400/50 hover:border-amber-300 bg-[#0b1120] hover:bg-amber-950/15 cursor-pointer text-center gap-2 transition min-h-[135px]">
+              <span class="absolute top-2 left-2 text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-amber-300">اختياري</span>
+              <img id="realThumb3" alt="" class="hidden w-full h-16 object-cover rounded-lg border border-slate-700" />
+              <div id="realEmpty3" class="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+                </svg>
+              </div>
+              <div class="space-y-0.5">
+                <div class="text-xs font-extrabold text-white">الصورة 3: نسخة السارق</div>
+                <div id="realMeta3" class="text-[10px] text-slate-400 font-mono" dir="ltr">سكرين شوت / إعادة رفع</div>
+              </div>
+              <input id="realFile3" type="file" accept="image/*" class="hidden" />
+            </label>
+          </div>
+
+          <button id="btnRunRealAudit" type="button" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-l from-indigo-500 to-cyan-500 hover:from-indigo-400 hover:to-cyan-400 active:scale-[0.99] text-slate-950 font-black text-xs sm:text-sm shadow-lg shadow-indigo-500/20 flex items-center justify-center gap-2 transition">
+            <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.3">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 3.104v5.714a2.25 2.25 0 01-.659 1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 014.5 0m0 0v5.714c0 .597.237 1.17.659 1.591L19.8 15.3M14.25 3.104c.251.023.501.05.75.082M19.8 15.3l-1.57.393A9.065 9.065 0 0112 15a9.065 9.065 0 00-6.23-.693L5 14.5m14.8.8l1.402 1.402c1.232 1.232.65 3.318-1.067 3.611A48.309 48.309 0 0112 21c-2.773 0-5.491-.235-8.135-.687-1.718-.293-2.3-2.379-1.067-3.61L5 14.5" />
+            </svg>
+            <span>تحليل الصور الحقيقية وتوليد كود التقرير</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- ELEMENT B: COMPACT TOKEN-SAVER REPORT CODE BOX (5 columns on desktop) -->
+      <div class="lg:col-span-5 rounded-2xl bg-[#111827] border-2 border-emerald-500/45 p-4 shadow-xl shadow-emerald-950/20 flex flex-col justify-between gap-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm sm:text-base font-extrabold text-white flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
+            2. كود التقرير المضغوط
+          </h2>
+
+          <!-- Live Token & Char Count Badges -->
+          <div class="flex items-center gap-1.5">
+            <span id="tokenCountBadge" class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[11px] font-extrabold">
+              الحجم: ~-- توكين
+            </span>
+            <span id="charCountBadge" class="px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-300 text-[10px] font-mono" dir="ltr">
+              -- ch
+            </span>
+          </div>
+        </div>
+
+        <!-- Terminal-style Monospace Ultra-Compact Code Box (ASCII-only for minimal token usage) -->
+        <div class="relative flex-1 flex flex-col">
+          <pre id="compactReportBox" dir="ltr" class="lab-scroll flex-1 min-h-[126px] max-h-[190px] overflow-auto rounded-xl bg-[#060a13] border border-slate-800 p-3 font-mono text-[11px] sm:text-xs leading-relaxed text-emerald-300 select-all whitespace-pre">[FBD:v2|WAITING...]</pre>
+        </div>
+
+        <!-- Bright Emerald Copy Button + Collapsible Legend (Legend NOT copied) -->
+        <div class="space-y-2">
+          <button id="btnCopyCode" type="button" class="w-full py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] text-slate-950 font-black text-xs sm:text-sm shadow-lg shadow-emerald-500/25 flex items-center justify-center gap-2 transition">
+            <svg id="copyIconDefault" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.3">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+            <svg id="copyIconDone" class="w-4 h-4 shrink-0 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.6">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+            <span id="copyBtnLabel">نسخ كود التقرير (لإرساله في الشات)</span>
+          </button>
+
+          <!-- Collapsible Legend (Strictly excluded from clipboard copy) -->
+          <details class="rounded-xl bg-[#0b1120] border border-slate-800 text-[11px] text-slate-400">
+            <summary class="cursor-pointer px-3 py-1.5 font-bold text-slate-300 hover:text-cyan-300 select-none">
+              دليل اختصارات الكود (لا يُنسخ مع التقرير)
+            </summary>
+            <div class="px-3 pb-2.5 pt-1 grid grid-cols-2 gap-x-3 gap-y-1 border-t border-slate-800/80 text-[10px] leading-relaxed">
+              <div><strong class="font-mono text-cyan-300" dir="ltr">O / F1 / TH:</strong> الأصلية / فيسبوك 1 / السارق</div>
+              <div><strong class="font-mono text-cyan-300" dir="ltr">P / S:</strong> مقاس الخط (px) / الشدة (%)</div>
+              <div><strong class="font-mono text-cyan-300" dir="ltr">CS / CM:</strong> ظهور ثابت (أقل=أخفى) / سكرول (أعلى=أقوى)</div>
+              <div><strong class="font-mono text-cyan-300" dir="ltr">SV / GAP:</strong> نسبة صمود الخدعة / الفجوة بين F1 و TH</div>
+              <div><strong class="font-mono text-cyan-300" dir="ltr">HF / VBL:</strong> التفاصيل الدقيقة / طاقة السكرول الرأسي</div>
+              <div><strong class="font-mono text-cyan-300" dir="ltr">PSNR / MAE / CHR:</strong> الجودة / خطأ البكسل / انحراف الألوان</div>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 1 WORKSPACE: CONTROLS + 3 PREVIEW CARDS + LIVE SCROLL TEST STRIP  -->
+    <!-- ===================================================================== -->
+    <section id="workspaceSim" class="space-y-4">
+
+      <!-- COMPACT CONTROL BAR -->
+      <div class="rounded-2xl bg-[#111827] border border-slate-800 p-4 shadow-xl space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+
+          <!-- Trap Mode -->
+          <div class="lg:col-span-3">
+            <label for="simTrapMode" class="block text-xs font-bold text-slate-300 mb-1">نوع الخدعة (Trap Mode)</label>
+            <select id="simTrapMode" class="w-full px-3 py-2 rounded-xl bg-[#0b1120] border border-slate-700 focus:border-cyan-400 text-xs sm:text-sm font-bold text-cyan-300 outline-none">
+              <option value="HV">HV — كشف حركة السكرول (أفقي × رأسي)</option>
+              <option value="MOIRE">MOIRE — فخ التداخل (Phase-Shift Moiré)</option>
+              <option value="HYBRID">HYBRID — صورة هجينة (قريب vs مضغوط)</option>
+            </select>
+          </div>
+
+          <!-- Secret Text -->
+          <div class="lg:col-span-2">
+            <label for="simSecretText" class="block text-xs font-bold text-slate-300 mb-1">النص المخفي</label>
+            <input id="simSecretText" type="text" value="الأصلي" maxlength="20" class="w-full px-3 py-2 rounded-xl bg-[#0b1120] border border-slate-700 focus:border-cyan-400 text-sm font-extrabold text-white outline-none" placeholder="الأصلي" />
+          </div>
+
+          <!-- Pitch (1px - 6px) -->
+          <div class="lg:col-span-2">
+            <div class="flex justify-between text-xs mb-1.5">
+              <label for="simPitch" class="font-bold text-slate-300">مقاس الخطوط (P)</label>
+              <span id="simPitchVal" class="font-mono font-bold text-cyan-400" dir="ltr">3 px</span>
+            </div>
+            <input id="simPitch" type="range" min="1" max="6" step="1" value="3" class="w-full" />
+          </div>
+
+          <!-- Strength (10% - 100%) -->
+          <div class="lg:col-span-2">
+            <div class="flex justify-between text-xs mb-1.5">
+              <label for="simStrength" class="font-bold text-slate-300">شدة الفخ (S)</label>
+              <span id="simStrengthVal" class="font-mono font-bold text-cyan-400" dir="ltr">55%</span>
+            </div>
+            <input id="simStrength" type="range" min="10" max="100" step="1" value="55" class="w-full" />
+          </div>
+
+          <!-- FB1 Quality -->
+          <div class="lg:col-span-1">
+            <div class="flex justify-between text-[11px] mb-1.5">
+              <label for="simFbQ1" class="font-bold text-emerald-300" dir="ltr">FB1 Q</label>
+              <span id="simFbQ1Val" class="font-mono font-bold text-emerald-400" dir="ltr">78%</span>
+            </div>
+            <input id="simFbQ1" type="range" min="45" max="95" step="1" value="78" class="w-full" />
+          </div>
+
+          <!-- Thief Scale -->
+          <div class="lg:col-span-1">
+            <div class="flex justify-between text-[11px] mb-1.5">
+              <label for="simThScale" class="font-bold text-amber-300" dir="ltr">THF ×</label>
+              <span id="simThScaleVal" class="font-mono font-bold text-amber-400" dir="ltr">0.73x</span>
+            </div>
+            <input id="simThScale" type="range" min="0.45" max="0.92" step="0.01" value="0.73" class="w-full" />
+          </div>
+
+          <!-- Thief Quality -->
+          <div class="lg:col-span-1">
+            <div class="flex justify-between text-[11px] mb-1.5">
+              <label for="simThQ2" class="font-bold text-rose-300" dir="ltr">THF Q</label>
+              <span id="simThQ2Val" class="font-mono font-bold text-rose-400" dir="ltr">58%</span>
+            </div>
+            <input id="simThQ2" type="range" min="30" max="85" step="1" value="58" class="w-full" />
+          </div>
+        </div>
+
+        <!-- Prominent Action Buttons Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-2.5 pt-3 border-t border-slate-800/80">
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btnRunSim" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 active:scale-95 text-slate-950 font-black text-xs sm:text-sm shadow-lg shadow-cyan-500/20 transition">
+              <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.348a1.125 1.125 0 010 1.971l-11.54 6.347a1.125 1.125 0 01-1.667-.985V5.653z" />
+              </svg>
+              <span>تشغيل الفحص وتحديث الكود</span>
+            </button>
+
+            <button id="btnDownloadTrappedPng" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white font-extrabold text-xs sm:text-sm shadow-lg shadow-indigo-600/20 transition">
+              <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              <span>تحميل الصورة الأصلية بالفخ (PNG)</span>
+            </button>
+          </div>
+
+          <!-- Motion Blur Preview Toggle -->
+          <button id="btnToggleMotionPreview" type="button" aria-pressed="false" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs sm:text-sm transition">
+            <span id="motionDot" class="w-2.5 h-2.5 rounded-full bg-slate-500"></span>
+            <span>معاينة لحظة السكرول (Motion Blur 24px)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 3 CLEAR VISUAL PREVIEW CARDS SIDE-BY-SIDE -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <!-- Card 1: ORIG 1:1 -->
+        <article class="rounded-2xl bg-[#111827] border border-cyan-500/40 overflow-hidden flex flex-col shadow-xl">
+          <div class="px-3.5 py-2.5 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between">
+            <span class="text-xs sm:text-sm font-extrabold text-cyan-300">1. الأصلية بالفخ (ORIG 1:1)</span>
+            <span id="cardOrigKb" class="font-mono text-[11px] px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 font-bold" dir="ltr">-- KB</span>
+          </div>
+          <div class="canvas-bg p-2 flex items-center justify-center relative">
+            <canvas id="simCanvasOrig" class="pixel-crisp w-full h-auto rounded-lg border border-slate-800"></canvas>
+            <span id="simBadgeOrig" class="hidden absolute bottom-3 right-3 px-2 py-0.5 rounded bg-slate-950/90 border border-cyan-400/50 text-[10px] font-bold text-cyan-300">Motion Blur 24px</span>
+          </div>
+          <div class="p-3 bg-[#0b1120]/70 border-t border-slate-800 grid grid-cols-3 gap-2 text-center">
+            <div class="rounded-lg bg-slate-900/90 p-1.5 border border-slate-800">
+              <div class="text-[10px] text-slate-400">PSNR</div>
+              <div class="font-mono text-xs font-extrabold text-cyan-300" dir="ltr">INF</div>
+            </div>
+            <div class="rounded-lg bg-slate-900/90 p-1.5 border border-slate-800">
+              <div class="text-[10px] text-slate-400">صمود السكرول</div>
+              <div class="font-mono text-xs font-extrabold text-emerald-400" dir="ltr">100%</div>
+            </div>
+            <div class="rounded-lg bg-slate-900/90 p-1.5 border border-slate-800">
+              <div class="text-[10px] text-slate-400">ثابت / حركة</div>
+              <div id="cardOrigCsCm" class="font-mono text-[11px] font-bold text-slate-200" dir="ltr">--/--</div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Card 2: FB1 Simulation -->
+        <article class="rounded-2xl bg-[#111827] border border-emerald-500/40 overflow-hidden flex flex-col shadow-xl">
+          <div class="px-3.5 py-2.5 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between">
+            <span class="text-xs sm:text-sm font-extrabold text-emerald-300">2. محاكاة الرفعة الأولى (FB1)</span>
+            <span id="cardFb1Kb" class="font-mono text-[11px] px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-bold" dir="ltr">-- KB</span>
+          </div>
+          <div class="canvas-bg p-2 flex items-center justify-center relative">
+            <canvas id="simCanvasFb1" class="pixel-crisp w-full h-auto rounded-lg border border-slate-800"></canvas>
+            <span id="simBadgeFb1" class="hidden absolute bottom-3 right-3 px-2 py-0.5 rounded bg-slate-950/90 border border-emerald-400/50 text-[10px] font-bold text-emerald-300">Motion Blur 24px</span>
+          </div>
+          <div class="p-3 bg-[#0b1120]/70 border-t border-slate-800 grid grid-cols-3 gap-2 text-center">
+            <div class="rounded-lg bg-slate-900/90 p-1.5 border border-slate-800">
+              <div class="text-[10px] text-slate-400">PSNR</div>
+              <div id="cardFb1Psnr" class="font-mono text-xs font-extrabold text-indigo-300" dir="ltr">-- dB</div>
+            </div>
+            <div class="rounded-lg bg-slate-900/90 p-1.5 border border-slate-800">
+              <div class="text-[10px] text-slate-400">صمود السكرول</div>
+              <div id="cardFb1Sv" class="font-mono text-xs font-extrabold text-emerald-400" dir="ltr">--%</div>
+            </div>
+            <div class="rounded-lg bg-slate-900/90 p-1.5 border border-slate-800">
+              <div class="text-[10px] text-slate-400">ثابت / حركة</div>
+              <div id="cardFb1CsCm" class="font-mono text-[11px] font-bold text-slate-200" dir="ltr">--/--</div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Card 3: THF Simulation -->
+        <article class="rounded-2xl bg-[#111827] border border-rose-500/40 overflow-hidden flex flex-col shadow-xl">
+          <div class="px-3.5 py-2.5 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between">
+            <span class="text-xs sm:text-sm font-extrabold text-rose-300">3. محاكاة السارق / سكرين شوت (THF)</span>
+            <span id="cardThfKb" class="font-mono text-[11px] px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 font-bold" dir="ltr">-- KB</span>
+          </div>
+          <div class="canvas-bg p-2 flex items-center justify-center relative">
+            <canvas id="simCanvasThf" class="w-full h-auto rounded-lg border border-slate-800"></canvas>
+            <span id="simBadgeThf" class="hidden absolute bottom-3 right-3 px-2 py-0.5 rounded bg-slate-950/90 border border-rose-400/50 text-[10px] font-bold text-rose-300">Motion Blur 24px</span>
+          </div>
+          <div class="p-3 bg-[#0b1120]/70 border-t border-slate-800 grid grid-cols-3 gap-2 text-center">
+            <div class="rounded-lg bg-slate-900/90 p-1.5 border border-slate-800">
+              <div class="text-[10px] text-slate-400">PSNR</div>
+              <div id="cardThfPsnr" class="font-mono text-xs font-extrabold text-amber-300" dir="ltr">-- dB</div>
+            </div>
+            <div class="rounded-lg bg-slate-900/90 p-1.5 border border-slate-800">
+              <div class="text-[10px] text-slate-400">صمود السكرول</div>
+              <div id="cardThfSv" class="font-mono text-xs font-extrabold text-rose-400" dir="ltr">--%</div>
+            </div>
+            <div class="rounded-lg bg-slate-900/90 p-1.5 border border-slate-800">
+              <div class="text-[10px] text-slate-400">ثابت / حركة</div>
+              <div id="cardThfCsCm" class="font-mono text-[11px] font-bold text-slate-200" dir="ltr">--/--</div>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <!-- INTERACTIVE VERTICAL SCROLL TEST STRIP (ORIG vs THF) -->
+      <div class="rounded-2xl bg-[#111827] border border-slate-800 p-4 shadow-xl space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-extrabold text-white flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+              شريط اختبار السكرول بالعين (الأصلية ORIG مقابل السارق THF)
+            </h3>
+            <p class="text-[11px] text-slate-400">اسحب لأعلى ولأسفل بسرعة أو شغّل السكرول التلقائي لملاحظة ظهور الكلمة المخفية.</p>
+          </div>
+          <button id="btnAutoScroll" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 active:scale-95 text-slate-950 font-black text-xs transition shadow-md shadow-cyan-500/20">
+            <svg id="scrollPlayIcon" class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+            <svg id="scrollStopIcon" class="w-3.5 h-3.5 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg>
+            <span id="scrollBtnText">تشغيل سكرول تلقائي سريع</span>
+          </button>
+        </div>
+
+        <div id="scrollTestBox" class="lab-scroll h-[300px] overflow-y-auto rounded-xl bg-[#070b14] border border-slate-800 p-3 space-y-6">
+          <div class="h-24 rounded-xl border border-dashed border-slate-800 flex items-center justify-center text-xs text-slate-500">
+            مساحة تمرير علوية — اعمل Scroll سريع لتحت ولفوق ↓
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 max-w-4xl mx-auto">
+            <div class="rounded-xl bg-[#111827] border border-cyan-500/40 overflow-hidden">
+              <div class="px-3 py-1.5 text-[11px] font-extrabold text-cyan-300 border-b border-slate-800 flex justify-between">
+                <span>الأصلية بالفخ (ORIG 1:1)</span>
+                <span class="font-mono text-slate-400" dir="ltr">1:1 Crisp</span>
+              </div>
+              <div class="bg-black flex justify-center overflow-hidden">
+                <canvas id="scrollCanvasOrig" class="pixel-crisp block max-w-full h-auto"></canvas>
+              </div>
+            </div>
+
+            <div class="rounded-xl bg-[#111827] border border-rose-500/40 overflow-hidden">
+              <div class="px-3 py-1.5 text-[11px] font-extrabold text-rose-300 border-b border-slate-800 flex justify-between">
+                <span>نسخة السارق (THF)</span>
+                <span class="font-mono text-slate-400" dir="ltr">Resized + Q2</span>
+              </div>
+              <div class="bg-black flex justify-center overflow-hidden">
+                <canvas id="scrollCanvasThf" class="block max-w-full h-auto"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="h-32 rounded-xl border border-dashed border-slate-800 flex items-center justify-center text-xs text-slate-500">
+            مساحة تمرير سفلية — ارجع لأعلى لمواصلة السكرول ↑
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 2 WORKSPACE: REAL AUDIT RESULTS + PIXEL-DIFFERENCE HEATMAP (x5)   -->
+    <!-- ===================================================================== -->
+    <section id="workspaceReal" class="hidden space-y-4">
+
+      <!-- Placeholder Prompt Before First Real Audit -->
+      <div id="realEmptyPrompt" class="rounded-2xl bg-[#111827] border border-slate-800 p-8 text-center space-y-2">
+        <div class="w-12 h-12 mx-auto rounded-2xl bg-indigo-500/15 border border-indigo-400/30 text-indigo-300 flex items-center justify-center">
+          <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5z" />
+          </svg>
+        </div>
+        <h3 class="text-sm sm:text-base font-extrabold text-white">ارفع الصورة الأصلية + الصورة المحملة من فيسبوك بالأعلى</h3>
+        <p class="text-xs text-slate-400 max-w-lg mx-auto leading-relaxed">
+          بمجرد رفع الصورتين (واختيارياً صورة السارق رقم 3) والضغط على <strong>"تحليل الصور الحقيقية وتوليد كود التقرير"</strong>، هتظهرلك هنا المقارنة الدقيقة وخريطة الفروقات الحرارية (×5) وكود التقرير المضغوط فوراً.
+        </p>
+      </div>
+
+      <!-- Populated Real Audit Results -->
+      <div id="realResultsContainer" class="hidden space-y-4">
+
+        <!-- Real Side-by-Side Image Previews + Metrics -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <!-- Real 1: Original -->
+          <article class="rounded-2xl bg-[#111827] border border-cyan-500/40 overflow-hidden flex flex-col shadow-xl">
+            <div class="px-3.5 py-2 bg-slate-900 border-b border-slate-800 flex items-center justify-between">
+              <span class="text-xs font-extrabold text-cyan-300">1. الأصلية (O)</span>
+              <span id="realCard1Info" class="font-mono text-[11px] text-cyan-300" dir="ltr">--</span>
+            </div>
+            <div class="canvas-bg p-2 flex items-center justify-center">
+              <canvas id="realPreview1" class="w-full h-auto rounded-lg border border-slate-800"></canvas>
+            </div>
+            <div id="realCard1Stats" class="p-3 bg-[#0b1120]/70 border-t border-slate-800 text-[11px] font-mono text-slate-300 flex justify-between" dir="ltr">--</div>
+          </article>
+
+          <!-- Real 2: FB1 -->
+          <article class="rounded-2xl bg-[#111827] border border-indigo-500/40 overflow-hidden flex flex-col shadow-xl">
+            <div class="px-3.5 py-2 bg-slate-900 border-b border-slate-800 flex items-center justify-between">
+              <span class="text-xs font-extrabold text-indigo-300">2. الرفعة الأولى (F1)</span>
+              <span id="realCard2Info" class="font-mono text-[11px] text-indigo-300" dir="ltr">--</span>
+            </div>
+            <div class="canvas-bg p-2 flex items-center justify-center">
+              <canvas id="realPreview2" class="w-full h-auto rounded-lg border border-slate-800"></canvas>
+            </div>
+            <div id="realCard2Stats" class="p-3 bg-[#0b1120]/70 border-t border-slate-800 text-[11px] font-mono text-slate-300 flex justify-between" dir="ltr">--</div>
+          </article>
+
+          <!-- Real 3: Thief (Optional) -->
+          <article id="realCard3Wrap" class="rounded-2xl bg-[#111827] border border-rose-500/40 overflow-hidden flex flex-col shadow-xl">
+            <div class="px-3.5 py-2 bg-slate-900 border-b border-slate-800 flex items-center justify-between">
+              <span class="text-xs font-extrabold text-rose-300">3. نسخة السارق (TH)</span>
+              <span id="realCard3Info" class="font-mono text-[11px] text-rose-300" dir="ltr">--</span>
+            </div>
+            <div class="canvas-bg p-2 flex items-center justify-center min-h-[140px]">
+              <canvas id="realPreview3" class="w-full h-auto rounded-lg border border-slate-800"></canvas>
+              <span id="realPreview3Empty" class="hidden text-xs text-slate-500">لم يتم رفع صورة ثالثة (اختياري)</span>
+            </div>
+            <div id="realCard3Stats" class="p-3 bg-[#0b1120]/70 border-t border-slate-800 text-[11px] font-mono text-slate-300 flex justify-between" dir="ltr">--</div>
+          </article>
+        </div>
+
+        <!-- Amplified x5 Pixel-Difference Heatmap -->
+        <div class="rounded-2xl bg-[#111827] border border-slate-800 p-4 shadow-xl space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-extrabold text-white flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span>
+                خريطة فروقات البكسل المكبّرة (Pixel-Difference Heatmap ×5)
+              </h3>
+              <p class="text-[11px] text-slate-400">المناطق المضيئة بالأصفر والأبيض تكشف الأماكن اللي غيّرها ضغط فيسبوك فعلياً.</p>
+            </div>
+
+            <div class="flex items-center gap-1.5 bg-[#0b1120] p-1 rounded-xl border border-slate-800">
+              <button id="btnHeatF1" type="button" class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 transition" dir="ltr">
+                |F1 − O| × 5
+              </button>
+              <button id="btnHeatTH" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white border border-transparent transition hidden" dir="ltr">
+                |TH − O| × 5
+              </button>
+            </div>
+          </div>
+
+          <div class="rounded-xl bg-[#070b14] border border-slate-800 p-2 flex justify-center">
+            <canvas id="realHeatmapCanvas" class="max-w-full h-auto rounded-lg"></canvas>
+          </div>
+
+          <!-- Thermal Scale Bar -->
+          <div class="flex items-center gap-3 px-1">
+            <span class="text-[11px] font-bold text-slate-400 shrink-0">تطابق تام (0)</span>
+            <div class="h-2.5 flex-1 rounded-full border border-slate-700" style="background: linear-gradient(to left, #ffffff 0%, #fde047 22%, #f97316 45%, #dc2626 68%, #581c87 86%, #05050a 100%);"></div>
+            <span class="text-[11px] font-bold text-rose-300 shrink-0">تغيير عنيف (×5)</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ======================================================================= -->
+  <!-- PURE CLIENT-SIDE IMAGE PROCESSING & COMPACT REPORT ENGINE               -->
+  <!-- ======================================================================= -->
+  <script>
+    (function () {
+      'use strict';
+
+      // =======================================================================
+      // 1. State & Constants
+      // =======================================================================
+      const MAX_WORK_W = 900;   // Fast real-time analysis width cap
+      const MAX_EXPORT_W = 1600; // Crisp PNG export cap for real FB upload
+      const BLUR_WIN = 24;      // 24px vertical motion blur window
+
+      const state = {
+        activeTab: 'sim', // 'sim' | 'real'
+        // Tab 1 (Simulation) settings
+        trapMode: 'HV',   // 'HV' | 'MOIRE' | 'HYBRID'
+        secretText: 'الأصلي',
+        pitch: 3,         // 1..6 px
+        strength: 55,     // 10..100 %
+        fbQ1: 78,         // 45..95 %
+        thScale: 0.73,    // 0.45..0.92
+        thQ2: 58,         // 30..85 %
+        motionPreview: false,
+        simSourceName: 'صورة تجريبية جاهزة',
+        simFullCanvas: document.createElement('canvas'), // Holds source up to 1600px
+        simWorkCanvas: document.createElement('canvas'), // Holds source capped at 900px
+        simResult: null,
+        simReport: '',
+        simSeq: 0,
+        // Tab 2 (Real Audit) slots
+        realFiles: { 1: null, 2: null, 3: null }, // { img, width, height, kb, name }
+        realAuditData: null,
+        realHeatMode: 'F1', // 'F1' | 'TH'
+        realReport: '[FBD:v2|M=REAL|STATUS=UPLOAD_O_AND_F1]',
+        // Auto-scroll state
+        autoScrollOn: false,
+        autoScrollRaf: null,
+        autoScrollPhase: 0,
+        autoScrollLastT: 0,
+      };
+
+      // DOM elements map
+      const els = {
+        toastContainer: document.getElementById('toastContainer'),
+        busyPill: document.getElementById('busyPill'),
+        busyLabel: document.getElementById('busyLabel'),
+        tabBtnSim: document.getElementById('tabBtnSim'),
+        tabBtnReal: document.getElementById('tabBtnReal'),
+        uploadPanelSim: document.getElementById('uploadPanelSim'),
+        uploadPanelReal: document.getElementById('uploadPanelReal'),
+        workspaceSim: document.getElementById('workspaceSim'),
+        workspaceReal: document.getElementById('workspaceReal'),
+        // Compact Report Box
+        compactReportBox: document.getElementById('compactReportBox'),
+        tokenCountBadge: document.getElementById('tokenCountBadge'),
+        charCountBadge: document.getElementById('charCountBadge'),
+        btnCopyCode: document.getElementById('btnCopyCode'),
+        copyIconDefault: document.getElementById('copyIconDefault'),
+        copyIconDone: document.getElementById('copyIconDone'),
+        copyBtnLabel: document.getElementById('copyBtnLabel'),
+        // Tab 1 Upload & Controls
+        simDropZone: document.getElementById('simDropZone'),
+        simFileInput: document.getElementById('simFileInput'),
+        simSourceThumb: document.getElementById('simSourceThumb'),
+        simSourceName: document.getElementById('simSourceName'),
+        simSourceDims: document.getElementById('simSourceDims'),
+        btnUseSample: document.getElementById('btnUseSample'),
+        simTrapMode: document.getElementById('simTrapMode'),
+        simSecretText: document.getElementById('simSecretText'),
+        simPitch: document.getElementById('simPitch'),
+        simPitchVal: document.getElementById('simPitchVal'),
+        simStrength: document.getElementById('simStrength'),
+        simStrengthVal: document.getElementById('simStrengthVal'),
+        simFbQ1: document.getElementById('simFbQ1'),
+        simFbQ1Val: document.getElementById('simFbQ1Val'),
+        simThScale: document.getElementById('simThScale'),
+        simThScaleVal: document.getElementById('simThScaleVal'),
+        simThQ2: document.getElementById('simThQ2'),
+        simThQ2Val: document.getElementById('simThQ2Val'),
+        btnRunSim: document.getElementById('btnRunSim'),
+        btnDownloadTrappedPng: document.getElementById('btnDownloadTrappedPng'),
+        btnToggleMotionPreview: document.getElementById('btnToggleMotionPreview'),
+        motionDot: document.getElementById('motionDot'),
+        // Tab 1 Preview Cards
+        simCanvasOrig: document.getElementById('simCanvasOrig'),
+        simCanvasFb1: document.getElementById('simCanvasFb1'),
+        simCanvasThf: document.getElementById('simCanvasThf'),
+        simBadgeOrig: document.getElementById('simBadgeOrig'),
+        simBadgeFb1: document.getElementById('simBadgeFb1'),
+        simBadgeThf: document.getElementById('simBadgeThf'),
+        cardOrigKb: document.getElementById('cardOrigKb'),
+        cardOrigCsCm: document.getElementById('cardOrigCsCm'),
+        cardFb1Kb: document.getElementById('cardFb1Kb'),
+        cardFb1Psnr: document.getElementById('cardFb1Psnr'),
+        cardFb1Sv: document.getElementById('cardFb1Sv'),
+        cardFb1CsCm: document.getElementById('cardFb1CsCm'),
+        cardThfKb: document.getElementById('cardThfKb'),
+        cardThfPsnr: document.getElementById('cardThfPsnr'),
+        cardThfSv: document.getElementById('cardThfSv'),
+        cardThfCsCm: document.getElementById('cardThfCsCm'),
+        // Scroll Test Strip
+        btnAutoScroll: document.getElementById('btnAutoScroll'),
+        scrollPlayIcon: document.getElementById('scrollPlayIcon'),
+        scrollStopIcon: document.getElementById('scrollStopIcon'),
+        scrollBtnText: document.getElementById('scrollBtnText'),
+        scrollTestBox: document.getElementById('scrollTestBox'),
+        scrollCanvasOrig: document.getElementById('scrollCanvasOrig'),
+        scrollCanvasThf: document.getElementById('scrollCanvasThf'),
+        // Tab 2 Real Audit
+        btnRealClear: document.getElementById('btnRealClear'),
+        btnRunRealAudit: document.getElementById('btnRunRealAudit'),
+        realEmptyPrompt: document.getElementById('realEmptyPrompt'),
+        realResultsContainer: document.getElementById('realResultsContainer'),
+        realPreview1: document.getElementById('realPreview1'),
+        realPreview2: document.getElementById('realPreview2'),
+        realPreview3: document.getElementById('realPreview3'),
+        realPreview3Empty: document.getElementById('realPreview3Empty'),
+        realCard1Info: document.getElementById('realCard1Info'),
+        realCard2Info: document.getElementById('realCard2Info'),
+        realCard3Info: document.getElementById('realCard3Info'),
+        realCard1Stats: document.getElementById('realCard1Stats'),
+        realCard2Stats: document.getElementById('realCard2Stats'),
+        realCard3Stats: document.getElementById('realCard3Stats'),
+        realHeatmapCanvas: document.getElementById('realHeatmapCanvas'),
+        btnHeatF1: document.getElementById('btnHeatF1'),
+        btnHeatTH: document.getElementById('btnHeatTH'),
+      };
+
+      // =======================================================================
+      // 2. Utilities: Toast, Busy Pill, Report Box Updater, Clipboard Copy
+      // =======================================================================
+      function showToast(msg, type = 'info') {
+        const cls = {
+          info: 'bg-slate-900 border-cyan-500/50 text-cyan-200',
+          success: 'bg-slate-900 border-emerald-500/50 text-emerald-200',
+          warn: 'bg-slate-900 border-amber-500/50 text-amber-200',
+          error: 'bg-slate-900 border-rose-500/50 text-rose-200',
+        };
+        const t = document.createElement('div');
+        t.className = `pointer-events-auto px-3.5 py-2.5 rounded-xl border shadow-xl text-xs font-bold backdrop-blur-md transition-all duration-300 opacity-0 translate-y-2 ${cls[type] || cls.info}`;
+        t.textContent = msg;
+        els.toastContainer.appendChild(t);
+        requestAnimationFrame(() => t.classList.remove('opacity-0', 'translate-y-2'));
+        setTimeout(() => {
+          t.classList.add('opacity-0', 'translate-y-2');
+          setTimeout(() => t.remove(), 300);
+        }, 2800);
+      }
+
+      function setBusy(on, text = 'جاري المعالجة...') {
+        els.busyLabel.textContent = text;
+        if (on) {
+          els.busyPill.classList.remove('hidden');
+          els.busyPill.classList.add('inline-flex');
+        } else {
+          els.busyPill.classList.add('hidden');
+          els.busyPill.classList.remove('inline-flex');
+        }
+      }
+
+      function updateReportBox(codeText) {
+        const clean = (codeText || '').trim();
+        els.compactReportBox.textContent = clean;
+        const chars = clean.length;
+        const estTokens = Math.ceil(chars / 3.8);
+        els.tokenCountBadge.textContent = `الحجم: ~${estTokens} توكين`;
+        els.charCountBadge.textContent = `${chars} ch`;
+      }
+
+      /**
+       * Iframe-safe clipboard copy: uses execCommand('copy') first with navigator.clipboard fallback
+       */
+      async function copyCompactReport() {
+        const text = els.compactReportBox.textContent || '';
+        if (!text) return;
+
+        let ok = false;
+        // Primary reliable method inside sandboxed iframes
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.top = '-9999px';
+          ta.style.left = '-9999px';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          ta.setSelectionRange(0, ta.value.length);
+          ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+        } catch (_) {}
+
+        // Secondary fallback via modern Clipboard API
+        if (!ok && navigator.clipboard && navigator.clipboard.writeText) {
+          try {
+            await navigator.clipboard.writeText(text);
+            ok = true;
+          } catch (_) {}
+        }
+
+        if (ok) {
+          els.copyIconDefault.classList.add('hidden');
+          els.copyIconDone.classList.remove('hidden');
+          els.copyBtnLabel.textContent = 'تم نسخ الكود! الصقه في الشات ✓';
+          showToast('تم نسخ كود التقرير المضغوط بنجاح!', 'success');
+          setTimeout(() => {
+            els.copyIconDefault.classList.remove('hidden');
+            els.copyIconDone.classList.add('hidden');
+            els.copyBtnLabel.textContent = 'نسخ كود التقرير (لإرساله في الشات)';
+          }, 2000);
+        } else {
+          showToast('حدّد الكود داخل الصندوق واضغط Ctrl+C للنسخ.', 'warn');
+        }
+      }
+
+      function dataUrlSizeKB(dataUrl) {
+        const comma = dataUrl.indexOf(',');
+        if (comma < 0) return 0;
+        const b64 = dataUrl.slice(comma + 1);
+        const pad = b64.endsWith('==') ? 2 : (b64.endsWith('=') ? 1 : 0);
+        return Math.round((Math.floor((b64.length * 3) / 4) - pad) / 1024);
+      }
+
+      function decodeImageUrl(url) {
+        return new Promise((resolve, reject) => {
+          const img = new Image();
+          img.onload = () => resolve(img);
+          img.onerror = reject;
+          img.src = url;
+        });
+      }
+
+      // =======================================================================
+      // 3. Sharp Procedural Default Test Image (800x600 Cyberpunk Scene)
+      // =======================================================================
+      function buildProceduralSampleImage() {
+        const W = 800;
+        const H = 600;
+        state.simFullCanvas.width = W;
+        state.simFullCanvas.height = H;
+        const ctx = state.simFullCanvas.getContext('2d', { willReadFrequently: true });
+
+        let seed = 90210;
+        const rand = () => {
+          seed = (seed * 1664525 + 1013904223) % 4294967296;
+          return seed / 4294967296;
+        };
+
+        // Deep twilight gradient
+        const sky = ctx.createLinearGradient(0, 0, 0, H * 0.68);
+        sky.addColorStop(0, '#091026');
+        sky.addColorStop(0.5, '#1e164c');
+        sky.addColorStop(1, '#123d63');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, W, H);
+
+        // Glowing sun disc
+        const cx = W * 0.5;
+        const sy = H * 0.42;
+        const halo = ctx.createRadialGradient(cx, sy, 20, cx, sy, 260);
+        halo.addColorStop(0, 'rgba(244, 63, 94, 0.72)');
+        halo.addColorStop(0.45, 'rgba(99, 102, 241, 0.35)');
+        halo.addColorStop(1, 'rgba(9, 16, 38, 0)');
+        ctx.fillStyle = halo;
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, sy, 105, 0, Math.PI * 2);
+        ctx.clip();
+        const sunG = ctx.createLinearGradient(cx, sy - 105, cx, sy + 105);
+        sunG.addColorStop(0, '#fde047');
+        sunG.addColorStop(0.55, '#fb7185');
+        sunG.addColorStop(1, '#9333ea');
+        ctx.fillStyle = sunG;
+        ctx.fillRect(cx - 110, sy - 110, 220, 220);
+        ctx.fillStyle = '#1b1140';
+        for (let i = 0; i < 6; i++) {
+          ctx.fillRect(cx - 110, sy + 16 + i * 15, 220, 3 + i);
+        }
+        ctx.restore();
+
+        // City buildings with crisp high-frequency windows
+        const horizon = Math.round(H * 0.65);
+        const neonCols = ['#22d3ee', '#f472b6', '#818cf8', '#fbbf24'];
+        const buildings = [
+          { x: 0, w: 96, h: 275 },
+          { x: 90, w: 80, h: 205 },
+          { x: 165, w: 100, h: 250 },
+          { x: 535, w: 100, h: 245 },
+          { x: 630, w: 82, h: 215 },
+          { x: 706, w: 94, h: 290 },
+        ];
+        buildings.forEach((b, idx) => {
+          const top = horizon - b.h;
+          ctx.fillStyle = '#111936';
+          ctx.fillRect(b.x, top, b.w, b.h);
+          const col = neonCols[idx % neonCols.length];
+          ctx.fillStyle = col;
+          ctx.fillRect(idx < 3 ? b.x + b.w - 3 : b.x, top, 3, b.h);
+          for (let wy = top + 12; wy < horizon - 10; wy += 12) {
+            for (let wx = b.x + 9; wx < b.x + b.w - 11; wx += 12) {
+              if (rand() > 0.34) {
+                ctx.fillStyle = rand() > 0.72 ? col : '#bae6fd';
+                ctx.globalAlpha = 0.35 + rand() * 0.6;
+                ctx.fillRect(wx, wy, 7, 5);
+              }
+            }
+          }
+          ctx.globalAlpha = 1;
+        });
+
+        // Perspective cyber grid floor
+        const floor = ctx.createLinearGradient(0, horizon, 0, H);
+        floor.addColorStop(0, '#0f172a');
+        floor.addColorStop(1, '#060a14');
+        ctx.fillStyle = floor;
+        ctx.fillRect(0, horizon, W, H - horizon);
+
+        ctx.strokeStyle = '#22d3ee';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, horizon);
+        ctx.lineTo(W, horizon);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(34, 211, 238, 0.38)';
+        ctx.lineWidth = 1.2;
+        for (let i = -10; i <= 10; i++) {
+          ctx.beginPath();
+          ctx.moveTo(cx + i * 22, horizon);
+          ctx.lineTo(cx + i * 115, H);
+          ctx.stroke();
+        }
+        for (let j = 1; j <= 9; j++) {
+          const t = Math.pow(j / 9, 2);
+          const gy = horizon + t * (H - horizon);
+          ctx.strokeStyle = `rgba(244, 114, 182, ${0.22 + t * 0.45})`;
+          ctx.beginPath();
+          ctx.moveTo(0, gy);
+          ctx.lineTo(W, gy);
+          ctx.stroke();
+        }
+
+        // Foreground geometric armored bust & neon visor
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(cx - 175, H);
+        ctx.lineTo(cx - 140, H * 0.63);
+        ctx.quadraticCurveTo(cx - 105, H * 0.54, cx - 50, H * 0.52);
+        ctx.lineTo(cx + 50, H * 0.52);
+        ctx.quadraticCurveTo(cx + 105, H * 0.54, cx + 140, H * 0.63);
+        ctx.lineTo(cx + 175, H);
+        ctx.closePath();
+        ctx.fillStyle = '#151e34';
+        ctx.fill();
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        const hy = H * 0.43;
+        ctx.beginPath();
+        ctx.arc(cx, hy, 54, 0, Math.PI * 2);
+        ctx.fillStyle = '#0f172a';
+        ctx.fill();
+        ctx.strokeStyle = '#f472b6';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        const visorG = ctx.createLinearGradient(cx - 42, hy, cx + 42, hy);
+        visorG.addColorStop(0, '#22d3ee');
+        visorG.addColorStop(0.5, '#f0f9ff');
+        visorG.addColorStop(1, '#f43f5e');
+        ctx.fillStyle = visorG;
+        ctx.beginPath();
+        ctx.roundRect(cx - 40, hy - 14, 80, 24, 9);
+        ctx.fill();
+        ctx.restore();
+
+        state.simSourceName = 'صورة تجريبية جاهزة';
+        syncWorkCanvasFromFull();
+      }
+
+      /**
+       * Syncs simWorkCanvas (capped at 900px width) and header thumbnail from simFullCanvas
+       */
+      function syncWorkCanvasFromFull() {
+        const fw = state.simFullCanvas.width;
+        const fh = state.simFullCanvas.height;
+        let ww = fw;
+        let wh = fh;
+        if (ww > MAX_WORK_W) {
+          const r = MAX_WORK_W / ww;
+          ww = MAX_WORK_W;
+          wh = Math.max(80, Math.round(wh * r));
+        }
+        // Keep even dimensions for clean stripe periodicity
+        ww = Math.max(120, Math.floor(ww / 2) * 2);
+        wh = Math.max(90, Math.floor(wh / 2) * 2);
+
+        state.simWorkCanvas.width = ww;
+        state.simWorkCanvas.height = wh;
+        const wCtx = state.simWorkCanvas.getContext('2d', { willReadFrequently: true });
+        wCtx.clearRect(0, 0, ww, wh);
+        wCtx.drawImage(state.simFullCanvas, 0, 0, ww, wh);
+
+        // Render thumbnail inside upload dropzone
+        els.simSourceThumb.width = 160;
+        els.simSourceThumb.height = 120;
+        const tCtx = els.simSourceThumb.getContext('2d');
+        tCtx.clearRect(0, 0, 160, 120);
+        tCtx.drawImage(state.simWorkCanvas, 0, 0, 160, 120);
+
+        els.simSourceName.textContent = state.simSourceName;
+        els.simSourceDims.textContent = `${ww}×${wh}`;
+      }
+
+      function loadSimUserFile(file) {
+        if (!file || !file.type.startsWith('image/')) {
+          showToast('يرجى اختيار ملف صورة صالح (JPG / PNG / WebP).', 'error');
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            let fw = img.naturalWidth;
+            let fh = img.naturalHeight;
+            if (fw > MAX_EXPORT_W) {
+              const r = MAX_EXPORT_W / fw;
+              fw = MAX_EXPORT_W;
+              fh = Math.max(100, Math.round(fh * r));
+            }
+            fw = Math.floor(fw / 2) * 2;
+            fh = Math.floor(fh / 2) * 2;
+
+            state.simFullCanvas.width = fw;
+            state.simFullCanvas.height = fh;
+            const fCtx = state.simFullCanvas.getContext('2d', { willReadFrequently: true });
+            fCtx.clearRect(0, 0, fw, fh);
+            fCtx.drawImage(img, 0, 0, fw, fh);
+
+            state.simSourceName = file.name.length > 26 ? file.name.slice(0, 23) + '...' : file.name;
+            syncWorkCanvasFromFull();
+            showToast(`تم رفع الصورة بنجاح (${fw}×${fh}) وجاري تحديث الفحص.`, 'success');
+            runSimulationPipeline();
+          };
+          img.onerror = () => showToast('تعذر فك تشفير الصورة المختارة.', 'error');
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      // =======================================================================
+      // 4. Pixel Math & Metrics Engine (Fast Prefix-Sum 24px Vertical Blur)
+      // =======================================================================
+
+      function buildTextMask(w, h, text) {
+        const mc = document.createElement('canvas');
+        mc.width = w;
+        mc.height = h;
+        const mCtx = mc.getContext('2d', { willReadFrequently: true });
+        mCtx.fillStyle = '#000';
+        mCtx.fillRect(0, 0, w, h);
+
+        const safe = (text || 'الأصلي').trim() || 'الأصلي';
+        const isAr = /[\u0600-\u06FF]/.test(safe);
+        mCtx.direction = isAr ? 'rtl' : 'ltr';
+        mCtx.textAlign = 'center';
+        mCtx.textBaseline = 'middle';
+        mCtx.fillStyle = '#fff';
+        mCtx.strokeStyle = '#fff';
+        mCtx.lineJoin = 'round';
+
+        let fs = Math.round(h * 0.38);
+        mCtx.font = `900 ${fs}px Cairo, Arial, sans-serif`;
+        const tw = mCtx.measureText(safe).width;
+        if (tw > w * 0.82) {
+          fs = Math.max(28, Math.floor(fs * ((w * 0.82) / tw)));
+          mCtx.font = `900 ${fs}px Cairo, Arial, sans-serif`;
+        }
+        mCtx.lineWidth = Math.max(3, Math.round(fs * 0.05));
+        mCtx.strokeText(safe, w / 2, h / 2);
+        mCtx.fillText(safe, w / 2, h / 2);
+
+        const raw = mCtx.getImageData(0, 0, w, h).data;
+        const mask = new Uint8Array(w * h);
+        for (let i = 0; i < w * h; i++) {
+          mask[i] = raw[i << 2] > 127 ? 1 : 0;
+        }
+        return mask;
+      }
+
+      /**
+       * Synthesizes Trapped ImageData on a given base canvas (supports both 900px work & 1600px PNG export!)
+       */
+      function applyTrapToCanvas(srcCanvas, trapMode, pitch, strengthPct, secretText, precomputedMask) {
+        const w = srcCanvas.width;
+        const h = srcCanvas.height;
+        const sCtx = srcCanvas.getContext('2d', { willReadFrequently: true });
+        const src = sCtx.getImageData(0, 0, w, h).data;
+        const mask = precomputedMask || buildTextMask(w, h, secretText);
+
+        const outCanvas = document.createElement('canvas');
+        outCanvas.width = w;
+        outCanvas.height = h;
+        const oCtx = outCanvas.getContext('2d', { willReadFrequently: true });
+        const outImg = oCtx.createImageData(w, h);
+        const out = outImg.data;
+
+        const p = Math.max(1, pitch);
+        const amp = Math.round((strengthPct / 100) * 108); // Up to ±108 levels
+
+        // Zero-clipping symmetric oscillation keeps mean static luminance equal inside & outside text!
+        const mod = (baseVal, wave) => {
+          const safeBase = amp + (baseVal / 255) * (255 - 2 * amp);
+          const v = safeBase + wave * amp;
+          return v < 0 ? 0 : (v > 255 ? 255 : v);
+        };
+
+        if (trapMode === 'HV') {
+          // Horizontal stripes in background, Vertical stripes inside secret text mask
+          for (let y = 0; y < h; y++) {
+            const hWave = (Math.floor(y / p) & 1) ? 1 : -1;
+            const row = y * w;
+            for (let x = 0; x < w; x++) {
+              const pi = row + x;
+              const idx = pi << 2;
+              const wave = mask[pi] ? ((Math.floor(x / p) & 1) ? 1 : -1) : hWave;
+              out[idx] = mod(src[idx], wave);
+              out[idx + 1] = mod(src[idx + 1], wave);
+              out[idx + 2] = mod(src[idx + 2], wave);
+              out[idx + 3] = 255;
+            }
+          }
+        } else if (trapMode === 'MOIRE') {
+          // Phase-Shifted Diagonal Grating (180° inverted phase inside text mask)
+          for (let y = 0; y < h; y++) {
+            const row = y * w;
+            for (let x = 0; x < w; x++) {
+              const pi = row + x;
+              const idx = pi << 2;
+              const bit = Math.floor((x + y) / p) & 1;
+              const wave = (mask[pi] ? (1 - bit) : bit) ? 1 : -1;
+              out[idx] = mod(src[idx], wave);
+              out[idx + 1] = mod(src[idx + 1], wave);
+              out[idx + 2] = mod(src[idx + 2], wave);
+              out[idx + 3] = 255;
+            }
+          }
+        } else {
+          // HYBRID: High-frequency vertical grating inside text + smooth low-frequency background carrier
+          const lowP = Math.max(8, p * 4);
+          for (let y = 0; y < h; y++) {
+            const row = y * w;
+            const lowWave = Math.sin((2 * Math.PI * y) / lowP);
+            for (let x = 0; x < w; x++) {
+              const pi = row + x;
+              const idx = pi << 2;
+              const vHi = (Math.floor(x / p) & 1) ? 1 : -1;
+              const wave = mask[pi] ? (0.82 * vHi + 0.18 * lowWave) : (0.55 * lowWave);
+              out[idx] = mod(src[idx], wave);
+              out[idx + 1] = mod(src[idx + 1], wave);
+              out[idx + 2] = mod(src[idx + 2], wave);
+              out[idx + 3] = 255;
+            }
+          }
+        }
+
+        oCtx.putImageData(outImg, 0, 0);
+        return { canvas: outCanvas, data: out };
+      }
+
+      /**
+       * Real 24px 1D Vertical Motion Blur Convolution in O(W*H) via Prefix Sums
+       */
+      function verticalMotionBlur(srcData, w, h, win = BLUR_WIN) {
+        const out = new Uint8ClampedArray(srcData.length);
+        const back = Math.floor(win / 2);
+        const fwd = win - back - 1;
+        const pR = new Float32Array(h + 1);
+        const pG = new Float32Array(h + 1);
+        const pB = new Float32Array(h + 1);
+
+        for (let x = 0; x < w; x++) {
+          pR[0] = pG[0] = pB[0] = 0;
+          for (let y = 0; y < h; y++) {
+            const i = (y * w + x) << 2;
+            pR[y + 1] = pR[y] + srcData[i];
+            pG[y + 1] = pG[y] + srcData[i + 1];
+            pB[y + 1] = pB[y] + srcData[i + 2];
+          }
+          for (let y = 0; y < h; y++) {
+            const y0 = y - back < 0 ? 0 : y - back;
+            const y1 = y + fwd >= h ? h - 1 : y + fwd;
+            const cnt = y1 - y0 + 1;
+            const i = (y * w + x) << 2;
+            out[i] = Math.round((pR[y1 + 1] - pR[y0]) / cnt);
+            out[i + 1] = Math.round((pG[y1 + 1] - pG[y0]) / cnt);
+            out[i + 2] = Math.round((pB[y1 + 1] - pB[y0]) / cnt);
+            out[i + 3] = 255;
+          }
+        }
+        return out;
+      }
+
+      /**
+       * High-Frequency Energy (HF): average absolute neighbor luminance difference
+       */
+      function computeHF(data, w, h) {
+        let sum = 0;
+        let cnt = 0;
+        for (let y = 0; y < h - 1; y += 2) {
+          for (let x = 0; x < w - 1; x += 2) {
+            const i = (y * w + x) << 2;
+            const iR = (y * w + (x + 1)) << 2;
+            const iD = ((y + 1) * w + x) << 2;
+            const l = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+            const lR = 0.299 * data[iR] + 0.587 * data[iR + 1] + 0.114 * data[iR + 2];
+            const lD = 0.299 * data[iD] + 0.587 * data[iD + 1] + 0.114 * data[iD + 2];
+            sum += (Math.abs(l - lR) + Math.abs(l - lD)) * 0.5;
+            cnt++;
+          }
+        }
+        return cnt > 0 ? sum / cnt : 0;
+      }
+
+      /**
+       * Horizontal Energy after 24px vertical blur (VBL) — measures scroll-surviving vertical detail
+       */
+      function computeVBL(blurData, w, h) {
+        let sum = 0;
+        let cnt = 0;
+        for (let y = 0; y < h; y += 2) {
+          for (let x = 0; x < w - 1; x += 2) {
+            const i = (y * w + x) << 2;
+            const iR = (y * w + (x + 1)) << 2;
+            const l = 0.299 * blurData[i] + 0.587 * blurData[i + 1] + 0.114 * blurData[i + 2];
+            const lR = 0.299 * blurData[iR] + 0.587 * blurData[iR + 1] + 0.114 * blurData[iR + 2];
+            sum += Math.abs(l - lR);
+            cnt++;
+          }
+        }
+        return cnt > 0 ? sum / cnt : 0;
+      }
+
+      /**
+       * PSNR (dB), MAE, and Chroma Shift (CHR) between two aligned RGBA buffers
+       */
+      function computeDiffMetrics(origData, cmpData) {
+        let sumAbs = 0;
+        let sumSq = 0;
+        let sumChr = 0;
+        const pixels = origData.length / 4;
+        for (let i = 0; i < origData.length; i += 4) {
+          const r1 = origData[i], g1 = origData[i + 1], b1 = origData[i + 2];
+          const r2 = cmpData[i], g2 = cmpData[i + 1], b2 = cmpData[i + 2];
+          const dr = r1 - r2;
+          const dg = g1 - g2;
+          const db = b1 - b2;
+          sumAbs += Math.abs(dr) + Math.abs(dg) + Math.abs(db);
+          sumSq += dr * dr + dg * dg + db * db;
+          // Approximate Cb/Cr chroma shift
+          const cb1 = -0.1687 * r1 - 0.3313 * g1 + 0.5 * b1;
+          const cr1 = 0.5 * r1 - 0.4187 * g1 - 0.0813 * b1;
+          const cb2 = -0.1687 * r2 - 0.3313 * g2 + 0.5 * b2;
+          const cr2 = 0.5 * r2 - 0.4187 * g2 - 0.0813 * b2;
+          sumChr += (Math.abs(cb1 - cb2) + Math.abs(cr1 - cr2)) * 0.5;
+        }
+        const mae = sumAbs / (pixels * 3);
+        const mse = sumSq / (pixels * 3);
+        const psnr = mse <= 1e-8 ? 99.9 : 10 * Math.log10((255 * 255) / mse);
+        const chr = sumChr / pixels;
+        return { psnr, mae, chr };
+      }
+
+      /**
+       * Computes C_S (Static Visibility Contrast) & C_M (Motion-Scroll Visibility Contrast)
+       * Returns normalized [0.00 .. 1.00+] metrics.
+       */
+      function computeTrapVisibility(staticData, blurData, mask, w, h, pitch) {
+        let sMaskSum = 0, sMaskCnt = 0, sBgSum = 0, sBgCnt = 0;
+        const bLum = new Float32Array(w * h);
+
+        for (let i = 0; i < w * h; i++) {
+          const idx = i << 2;
+          const sL = 0.299 * staticData[idx] + 0.587 * staticData[idx + 1] + 0.114 * staticData[idx + 2];
+          if (mask[i]) { sMaskSum += sL; sMaskCnt++; }
+          else { sBgSum += sL; sBgCnt++; }
+          bLum[i] = 0.299 * blurData[idx] + 0.587 * blurData[idx + 1] + 0.114 * blurData[idx + 2];
+        }
+
+        const meanMaskS = sMaskCnt ? sMaskSum / sMaskCnt : 127.5;
+        const meanBgS = sBgCnt ? sBgSum / sBgCnt : 127.5;
+        // Static Contrast C_S: mean luminance leak + subtle static edge contrast normalized
+        const cs = Math.min(1, Math.abs(meanMaskS - meanBgS) / 90);
+
+        // Local horizontal standard deviation after 24px vertical motion blur
+        const halfW = Math.max(4, Math.min(12, pitch * 2));
+        const pSum = new Float64Array(w + 1);
+        const pSq = new Float64Array(w + 1);
+        let mStdSum = 0, mStdCnt = 0, bStdSum = 0, bStdCnt = 0;
+
+        for (let y = 0; y < h; y += 2) {
+          const row = y * w;
+          pSum[0] = 0;
+          pSq[0] = 0;
+          for (let x = 0; x < w; x++) {
+            const v = bLum[row + x];
+            pSum[x + 1] = pSum[x] + v;
+            pSq[x + 1] = pSq[x] + v * v;
+          }
+          for (let x = 0; x < w; x += 2) {
+            const x0 = x - halfW < 0 ? 0 : x - halfW;
+            const x1 = x + halfW >= w ? w - 1 : x + halfW;
+            const cnt = x1 - x0 + 1;
+            const mean = (pSum[x1 + 1] - pSum[x0]) / cnt;
+            const vari = Math.max(0, (pSq[x1 + 1] - pSq[x0]) / cnt - mean * mean);
+            const std = Math.sqrt(vari);
+            if (mask[row + x]) { mStdSum += std; mStdCnt++; }
+            else { bStdSum += std; bStdCnt++; }
+          }
+        }
+
+        const maskStd = mStdCnt ? mStdSum / mStdCnt : 0;
+        const bgStd = bStdCnt ? bStdSum / bStdCnt : 0;
+        // Motion-Scroll Contrast C_M: difference in surviving horizontal texture + luminance contrast
+        let bmSum = 0, bmCnt = 0, bbSum = 0, bbCnt = 0;
+        for (let i = 0; i < w * h; i += 4) {
+          if (mask[i]) { bmSum += bLum[i]; bmCnt++; }
+          else { bbSum += bLum[i]; bbCnt++; }
+        }
+        const blurLumDiff = Math.abs((bmCnt ? bmSum / bmCnt : 0) - (bbCnt ? bbSum / bbCnt : 0));
+        const rawCm = Math.max(0, maskStd - bgStd) + blurLumDiff * 0.25;
+        const cm = Math.min(1, rawCm / 68);
+
+        return { cs, cm };
+      }
+
+      // =======================================================================
+      // 5. TAB 1: Full Simulation + Auto-Sweep (P1..P6) + Compact Report Code
+      // =======================================================================
+      async function evaluateSinglePitch(pitch, mask, keepBuffers = false) {
+        const w = state.simWorkCanvas.width;
+        const h = state.simWorkCanvas.height;
+
+        // 1) ORIG with Trap
+        const origObj = applyTrapToCanvas(state.simWorkCanvas, state.trapMode, pitch, state.strength, state.secretText, mask);
+        const origPngUrl = origObj.canvas.toDataURL('image/png');
+        const origKb = dataUrlSizeKB(origPngUrl);
+        const origBlur = verticalMotionBlur(origObj.data, w, h, BLUR_WIN);
+        const origVis = computeTrapVisibility(origObj.data, origBlur, mask, w, h, pitch);
+        const origHf = computeHF(origObj.data, w, h);
+
+        // 2) FB1: Real JPEG re-encoding at fbQ1
+        const fb1Url = origObj.canvas.toDataURL('image/jpeg', state.fbQ1 / 100);
+        const fb1Kb = dataUrlSizeKB(fb1Url);
+        const fb1Img = await decodeImageUrl(fb1Url);
+        const fb1C = document.createElement('canvas');
+        fb1C.width = w;
+        fb1C.height = h;
+        const fb1Ctx = fb1C.getContext('2d', { willReadFrequently: true });
+        fb1Ctx.drawImage(fb1Img, 0, 0, w, h);
+        const fb1Data = fb1Ctx.getImageData(0, 0, w, h).data;
+        const fb1Blur = verticalMotionBlur(fb1Data, w, h, BLUR_WIN);
+        const fb1Vis = computeTrapVisibility(fb1Data, fb1Blur, mask, w, h, pitch);
+        const fb1Diff = computeDiffMetrics(origObj.data, fb1Data);
+        const fb1Hf = computeHF(fb1Data, w, h);
+
+        // 3) THF: Screenshot/resize (thScale) -> scale back -> Real JPEG at thQ2
+        const sw = Math.max(40, Math.round(w * state.thScale));
+        const sh = Math.max(40, Math.round(h * state.thScale));
+        const downC = document.createElement('canvas');
+        downC.width = sw;
+        downC.height = sh;
+        const dCtx = downC.getContext('2d');
+        dCtx.imageSmoothingEnabled = true;
+        dCtx.imageSmoothingQuality = 'medium';
+        dCtx.drawImage(fb1Img, 0, 0, sw, sh);
+
+        const upC = document.createElement('canvas');
+        upC.width = w;
+        upC.height = h;
+        const uCtx = upC.getContext('2d', { willReadFrequently: true });
+        uCtx.imageSmoothingEnabled = true;
+        uCtx.imageSmoothingQuality = 'medium';
+        uCtx.drawImage(downC, 0, 0, w, h);
+
+        const thfUrl = upC.toDataURL('image/jpeg', state.thQ2 / 100);
+        const thfKb = dataUrlSizeKB(thfUrl);
+        const thfImg = await decodeImageUrl(thfUrl);
+        uCtx.clearRect(0, 0, w, h);
+        uCtx.drawImage(thfImg, 0, 0, w, h);
+        const thfData = uCtx.getImageData(0, 0, w, h).data;
+        const thfBlur = verticalMotionBlur(thfData, w, h, BLUR_WIN);
+        const thfVis = computeTrapVisibility(thfData, thfBlur, mask, w, h, pitch);
+        const thfDiff = computeDiffMetrics(origObj.data, thfData);
+        const thfHf = computeHF(thfData, w, h);
+
+        // Survival % relative to ORIG C_M (fallback to HF ratio if C_M is near zero on MOIRE)
+        let f1Sv = 0, thSv = 0;
+        if (origVis.cm >= 0.03) {
+          f1Sv = Math.min(100, Math.max(0, Math.round((fb1Vis.cm / origVis.cm) * 100)));
+          thSv = Math.min(100, Math.max(0, Math.round((thfVis.cm / origVis.cm) * 100)));
+        } else {
+          const baseHf = Math.max(0.1, origHf);
+          f1Sv = Math.min(100, Math.max(0, Math.round((fb1Hf / baseHf) * 100)));
+          thSv = Math.min(100, Math.max(0, Math.round((thfHf / baseHf) * 100)));
+        }
+
+        const out = {
+          pitch,
+          w,
+          h,
+          orig: { kb: origKb, cs: origVis.cs, cm: origVis.cm, hf: origHf },
+          fb1: { kb: fb1Kb, psnr: fb1Diff.psnr, mae: fb1Diff.mae, cs: fb1Vis.cs, cm: fb1Vis.cm, sv: f1Sv, hf: fb1Hf },
+          thf: { kb: thfKb, psnr: thfDiff.psnr, mae: thfDiff.mae, cs: thfVis.cs, cm: thfVis.cm, sv: thSv, hf: thfHf },
+          gap: f1Sv - thSv,
+        };
+
+        if (keepBuffers) {
+          out.buffers = {
+            origStatic: origObj.data,
+            fb1Static: fb1Data,
+            thfStatic: thfData,
+            origBlur,
+            fb1Blur,
+            thfBlur,
+          };
+        }
+        return out;
+      }
+
+      function renderSimCanvases() {
+        const res = state.simResult;
+        if (!res || !res.buffers) return;
+        const { w, h, buffers } = res;
+
+        const paint = (canvas, data) => {
+          canvas.width = w;
+          canvas.height = h;
+          canvas.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(data), w, h), 0, 0);
+        };
+
+        // Main 3 preview cards (toggle between Static and 24px Motion Blur)
+        if (state.motionPreview) {
+          paint(els.simCanvasOrig, buffers.origBlur);
+          paint(els.simCanvasFb1, buffers.fb1Blur);
+          paint(els.simCanvasThf, buffers.thfBlur);
+          els.simBadgeOrig.classList.remove('hidden');
+          els.simBadgeFb1.classList.remove('hidden');
+          els.simBadgeThf.classList.remove('hidden');
+        } else {
+          paint(els.simCanvasOrig, buffers.origStatic);
+          paint(els.simCanvasFb1, buffers.fb1Static);
+          paint(els.simCanvasThf, buffers.thfStatic);
+          els.simBadgeOrig.classList.add('hidden');
+          els.simBadgeFb1.classList.add('hidden');
+          els.simBadgeThf.classList.add('hidden');
+        }
+
+        // Scroll Test Strip always uses real static frames so your eyes test real motion blur!
+        paint(els.scrollCanvasOrig, buffers.origStatic);
+        paint(els.scrollCanvasThf, buffers.thfStatic);
+      }
+
+      async function runSimulationPipeline() {
+        const seq = ++state.simSeq;
+        setBusy(true, 'جاري الفحص وحساب Auto-Sweep...');
+
+        await new Promise((r) => setTimeout(r, 12));
+        if (seq !== state.simSeq) return;
+
+        try {
+          const w = state.simWorkCanvas.width;
+          const h = state.simWorkCanvas.height;
+          const mask = buildTextMask(w, h, state.secretText);
+
+          // Main current pitch evaluation (with visual buffers)
+          const mainRes = await evaluateSinglePitch(state.pitch, mask, true);
+          if (seq !== state.simSeq) return;
+
+          state.simResult = mainRes;
+
+          // Update 3 Preview Card Metrics immediately
+          els.cardOrigKb.textContent = `${mainRes.orig.kb} KB`;
+          els.cardOrigCsCm.textContent = `${mainRes.orig.cs.toFixed(2)}/${mainRes.orig.cm.toFixed(2)}`;
+
+          els.cardFb1Kb.textContent = `${mainRes.fb1.kb} KB`;
+          els.cardFb1Psnr.textContent = `${mainRes.fb1.psnr.toFixed(1)} dB`;
+          els.cardFb1Sv.textContent = `${mainRes.fb1.sv}%`;
+          els.cardFb1CsCm.textContent = `${mainRes.fb1.cs.toFixed(2)}/${mainRes.fb1.cm.toFixed(2)}`;
+
+          els.cardThfKb.textContent = `${mainRes.thf.kb} KB`;
+          els.cardThfPsnr.textContent = `${mainRes.thf.psnr.toFixed(1)} dB`;
+          els.cardThfSv.textContent = `${mainRes.thf.sv}%`;
+          els.cardThfCsCm.textContent = `${mainRes.thf.cs.toFixed(2)}/${mainRes.thf.cm.toFixed(2)}`;
+
+          renderSimCanvases();
+
+          // Fast Auto-Sweep across P = 1..6 px
+          const sweepPairs = [];
+          let bestP = state.pitch;
+          let bestGap = -999;
+
+          for (let p = 1; p <= 6; p++) {
+            if (seq !== state.simSeq) return;
+            const r = (p === state.pitch) ? mainRes : await evaluateSinglePitch(p, mask, false);
+            sweepPairs.push(`${p}:${r.fb1.sv}/${r.thf.sv}`);
+            if (r.gap > bestGap) {
+              bestGap = r.gap;
+              bestP = p;
+            }
+            await new Promise((res) => setTimeout(res, 0));
+          }
+          if (seq !== state.simSeq) return;
+
+          // Build ultra-compact ASCII-only Token-Saver Report Code (~65-80 tokens)
+          const txtFlag = state.secretText.trim().length > 0 ? 'OK' : 'NO';
+          const gapSign = bestGap >= 0 ? '+' : '';
+          const reportLines = [
+            `[FBD:v2|M=SIM|T=${state.trapMode}|TXT=${txtFlag}|DIM=${w}x${h}|P=${state.pitch}|S=${state.strength}]`,
+            `O:KB=${mainRes.orig.kb},CS=${mainRes.orig.cs.toFixed(2)},CM=${mainRes.orig.cm.toFixed(2)},HF=${mainRes.orig.hf.toFixed(1)}`,
+            `F1(Q${state.fbQ1}):KB=${mainRes.fb1.kb},PSNR=${mainRes.fb1.psnr.toFixed(1)},MAE=${mainRes.fb1.mae.toFixed(1)},CS=${mainRes.fb1.cs.toFixed(2)},CM=${mainRes.fb1.cm.toFixed(2)},SV=${mainRes.fb1.sv}%,HF=${mainRes.fb1.hf.toFixed(1)}`,
+            `TH(${state.thScale.toFixed(2)}x,Q${state.thQ2}):KB=${mainRes.thf.kb},PSNR=${mainRes.thf.psnr.toFixed(1)},MAE=${mainRes.thf.mae.toFixed(1)},CS=${mainRes.thf.cs.toFixed(2)},CM=${mainRes.thf.cm.toFixed(2)},SV=${mainRes.thf.sv}%,HF=${mainRes.thf.hf.toFixed(1)}`,
+            `SWP(F1/TH):${sweepPairs.join('|')}`,
+            `BEST:P=${bestP}(GAP=${gapSign}${bestGap})`,
+          ];
+
+          state.simReport = reportLines.join('\n');
+          if (state.activeTab === 'sim') {
+            updateReportBox(state.simReport);
+          }
+        } catch (err) {
+          console.error('Sim pipeline error:', err);
+          showToast('حدث خطأ أثناء معالجة الصورة.', 'error');
+        } finally {
+          if (seq === state.simSeq) setBusy(false);
+        }
+      }
+
+      /**
+       * High-res PNG Export (uses simFullCanvas up to 1600px width!)
+       */
+      function downloadTrappedPng() {
+        try {
+          setBusy(true, 'جاري تجهيز PNG بدقة عالية...');
+          setTimeout(() => {
+            try {
+              const resObj = applyTrapToCanvas(state.simFullCanvas, state.trapMode, state.pitch, state.strength, state.secretText, null);
+              const url = resObj.canvas.toDataURL('image/png');
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = `fb_trap_${state.trapMode}_P${state.pitch}_S${state.strength}.png`;
+              document.body.appendChild(a);
+              a.click();
+              a.remove();
+              showToast(`تم تحميل الصورة بالفخ (${resObj.canvas.width}×${resObj.canvas.height} PNG) بنجاح!`, 'success');
+            } catch (e) {
+              console.error(e);
+              showToast('تعذر تصدير الصورة PNG.', 'error');
+            } finally {
+              setBusy(false);
+            }
+          }, 20);
+        } catch (e) {
+          setBusy(false);
+        }
+      }
+
+      // =======================================================================
+      // 6. TAB 2: Real Audit Mode (Compare Actual Facebook Uploaded Images)
+      // =======================================================================
+      function loadRealSlotFile(slotNum, file) {
+        if (!file || !file.type.startsWith('image/')) {
+          showToast('يرجى اختيار ملف صورة صالح.', 'error');
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const kb = Math.max(1, Math.round(file.size / 1024));
+            state.realFiles[slotNum] = {
+              img,
+              width: img.naturalWidth,
+              height: img.naturalHeight,
+              kb,
+              name: file.name,
+            };
+            const thumb = document.getElementById(`realThumb${slotNum}`);
+            const empty = document.getElementById(`realEmpty${slotNum}`);
+            const meta = document.getElementById(`realMeta${slotNum}`);
+            thumb.src = ev.target.result;
+            thumb.classList.remove('hidden');
+            empty.classList.add('hidden');
+            meta.textContent = `${img.naturalWidth}×${img.naturalHeight} • ${kb} KB`;
+            showToast(`تم تجهيز الصورة رقم ${slotNum} بنجاح.`, 'success');
+
+            // Auto-run audit if both required slots 1 & 2 are present
+            if (state.realFiles[1] && state.realFiles[2]) {
+              runRealAudit();
+            }
+          };
+          img.onerror = () => showToast(`تعذر قراءة الصورة رقم ${slotNum}.`, 'error');
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      function clearRealSlots() {
+        state.realFiles = { 1: null, 2: null, 3: null };
+        state.realAuditData = null;
+        [1, 2, 3].forEach((n) => {
+          document.getElementById(`realThumb${n}`).classList.add('hidden');
+          document.getElementById(`realEmpty${n}`).classList.remove('hidden');
+          document.getElementById(`realFile${n}`).value = '';
+        });
+        document.getElementById('realMeta1').textContent = 'قبل الرفع على فيسبوك';
+        document.getElementById('realMeta2').textContent = 'المحملة من فيسبوك';
+        document.getElementById('realMeta3').textContent = 'سكرين شوت / إعادة رفع';
+        els.realEmptyPrompt.classList.remove('hidden');
+        els.realResultsContainer.classList.add('hidden');
+        state.realReport = '[FBD:v2|M=REAL|STATUS=UPLOAD_O_AND_F1]';
+        if (state.activeTab === 'real') updateReportBox(state.realReport);
+      }
+
+      function thermalRGB(v) {
+        if (v < 55) { const t = v / 55; return [5 + t * 83, 5 + t * 23, 10 + t * 125]; }
+        if (v < 115) { const t = (v - 55) / 60; return [88 + t * 132, 28 + t * 10, 135 - t * 97]; }
+        if (v < 175) { const t = (v - 115) / 60; return [220 + t * 29, 38 + t * 77, 38 - t * 16]; }
+        if (v < 225) { const t = (v - 175) / 50; return [249 + t * 4, 115 + t * 109, 22 + t * 49]; }
+        const t = (v - 225) / 30;
+        return [253 + t * 2, 224 + t * 31, 71 + t * 184];
+      }
+
+      function renderRealHeatmap() {
+        const d = state.realAuditData;
+        if (!d) return;
+        const { w, h, data1, data2, data3 } = d;
+        const target = (state.realHeatMode === 'TH' && data3) ? data3 : data2;
+
+        els.realHeatmapCanvas.width = w;
+        els.realHeatmapCanvas.height = h;
+        const ctx = els.realHeatmapCanvas.getContext('2d');
+        const outImg = ctx.createImageData(w, h);
+        const out = outImg.data;
+
+        for (let i = 0; i < data1.length; i += 4) {
+          const diff = (Math.abs(data1[i] - target[i]) + Math.abs(data1[i + 1] - target[i + 1]) + Math.abs(data1[i + 2] - target[i + 2])) / 3;
+          const [r, g, b] = thermalRGB(Math.min(255, diff * 5.0));
+          out[i] = r;
+          out[i + 1] = g;
+          out[i + 2] = b;
+          out[i + 3] = 255;
+        }
+        ctx.putImageData(outImg, 0, 0);
+
+        // Button highlight state
+        if (state.realHeatMode === 'TH' && data3) {
+          els.btnHeatTH.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-rose-500/20 text-rose-300 border border-rose-500/40 transition';
+          els.btnHeatF1.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white border border-transparent transition';
+        } else {
+          els.btnHeatF1.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 transition';
+          els.btnHeatTH.className = `px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white border border-transparent transition ${data3 ? '' : 'hidden'}`;
+        }
+      }
+
+      function runRealAudit() {
+        const f1 = state.realFiles[1];
+        const f2 = state.realFiles[2];
+        const f3 = state.realFiles[3];
+
+        if (!f1 || !f2) {
+          showToast('يرجى رفع الصورة 1 (الأصلية) والصورة 2 (بعد فيسبوك) أولاً.', 'warn');
+          return;
+        }
+
+        setBusy(true, 'جاري تحليل الصور الحقيقية...');
+
+        setTimeout(() => {
+          try {
+            // Aligned comparison dimensions capped at MAX_WORK_W
+            let w = f1.width;
+            let h = f1.height;
+            if (w > MAX_WORK_W) {
+              const r = MAX_WORK_W / w;
+              w = MAX_WORK_W;
+              h = Math.max(80, Math.round(h * r));
+            }
+
+            const drawAligned = (canvas, img) => {
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d', { willReadFrequently: true });
+              ctx.clearRect(0, 0, w, h);
+              ctx.drawImage(img, 0, 0, w, h);
+              return ctx.getImageData(0, 0, w, h).data;
+            };
+
+            const data1 = drawAligned(els.realPreview1, f1.img);
+            const data2 = drawAligned(els.realPreview2, f2.img);
+            let data3 = null;
+            if (f3) {
+              els.realPreview3.classList.remove('hidden');
+              els.realPreview3Empty.classList.add('hidden');
+              data3 = drawAligned(els.realPreview3, f3.img);
+            } else {
+              els.realPreview3.classList.add('hidden');
+              els.realPreview3Empty.classList.remove('hidden');
+            }
+
+            // Metrics for O (Image 1)
+            const hf1 = computeHF(data1, w, h);
+            const blur1 = verticalMotionBlur(data1, w, h, BLUR_WIN);
+            const vbl1 = computeVBL(blur1, w, h);
+
+            // Metrics for F1 (Image 2)
+            const diff2 = computeDiffMetrics(data1, data2);
+            const hf2 = computeHF(data2, w, h);
+            const hf2DropPct = Math.round(((hf2 - hf1) / Math.max(0.01, hf1)) * 100);
+            const blur2 = verticalMotionBlur(data2, w, h, BLUR_WIN);
+            const vbl2 = computeVBL(blur2, w, h);
+            const vbl2RetPct = Math.min(100, Math.max(0, Math.round((vbl2 / Math.max(0.01, vbl1)) * 100)));
+
+            // Update Cards 1 & 2
+            els.realCard1Info.textContent = `${f1.width}×${f1.height} • ${f1.kb}KB`;
+            els.realCard1Stats.textContent = `HF=${hf1.toFixed(1)} | VBL=${vbl1.toFixed(1)}`;
+
+            els.realCard2Info.textContent = `${f2.width}×${f2.height} • ${f2.kb}KB`;
+            els.realCard2Stats.textContent = `PSNR=${diff2.psnr.toFixed(1)}dB | HF=${hf2DropPct}% | VBL=${vbl2RetPct}%`;
+
+            const reportLines = [
+              `[FBD:v2|M=REAL]`,
+              `O:${f1.width}x${f1.height},KB=${f1.kb},HF=${hf1.toFixed(1)},VBL=${vbl1.toFixed(1)}`,
+              `F1:${f2.width}x${f2.height},KB=${f2.kb},PSNR=${diff2.psnr.toFixed(1)},MAE=${diff2.mae.toFixed(1)},HF=${hf2.toFixed(1)}(${hf2DropPct}%),VBL=${vbl2.toFixed(1)}(${vbl2RetPct}%),CHR=${diff2.chr.toFixed(1)}`,
+            ];
+
+            if (f3 && data3) {
+              const diff3 = computeDiffMetrics(data1, data3);
+              const hf3 = computeHF(data3, w, h);
+              const hf3DropPct = Math.round(((hf3 - hf1) / Math.max(0.01, hf1)) * 100);
+              const blur3 = verticalMotionBlur(data3, w, h, BLUR_WIN);
+              const vbl3 = computeVBL(blur3, w, h);
+              const vbl3RetPct = Math.min(100, Math.max(0, Math.round((vbl3 / Math.max(0.01, vbl1)) * 100)));
+
+              const hfRet2 = Math.round((hf2 / Math.max(0.01, hf1)) * 100);
+              const hfRet3 = Math.round((hf3 / Math.max(0.01, hf1)) * 100);
+              const gapHf = hfRet2 - hfRet3;
+              const gapVbl = vbl2RetPct - vbl3RetPct;
+              const sHf = gapHf >= 0 ? '+' : '';
+              const sVbl = gapVbl >= 0 ? '+' : '';
+
+              els.realCard3Info.textContent = `${f3.width}×${f3.height} • ${f3.kb}KB`;
+              els.realCard3Stats.textContent = `PSNR=${diff3.psnr.toFixed(1)}dB | HF=${hf3DropPct}% | VBL=${vbl3RetPct}%`;
+              els.btnHeatTH.classList.remove('hidden');
+
+              reportLines.push(
+                `TH:${f3.width}x${f3.height},KB=${f3.kb},PSNR=${diff3.psnr.toFixed(1)},MAE=${diff3.mae.toFixed(1)},HF=${hf3.toFixed(1)}(${hf3DropPct}%),VBL=${vbl3.toFixed(1)}(${vbl3RetPct}%),CHR=${diff3.chr.toFixed(1)}`
+              );
+              reportLines.push(`GAP:HF=${sHf}${gapHf}%,VBL=${sVbl}${gapVbl}%`);
+            } else {
+              els.realCard3Info.textContent = 'غير مرفوعة';
+              els.realCard3Stats.textContent = '--';
+              els.btnHeatTH.classList.add('hidden');
+              state.realHeatMode = 'F1';
+              reportLines.push(`DROP:HF=${hf2DropPct}%,VBL=${vbl2RetPct - 100}%,KB=${Math.round(((f2.kb - f1.kb) / Math.max(1, f1.kb)) * 100)}%`);
+            }
+
+            state.realAuditData = { w, h, data1, data2, data3 };
+            state.realReport = reportLines.join('\n');
+
+            els.realEmptyPrompt.classList.add('hidden');
+            els.realResultsContainer.classList.remove('hidden');
+            renderRealHeatmap();
+
+            if (state.activeTab === 'real') {
+              updateReportBox(state.realReport);
+            }
+            showToast('تم التحليل الحقيقي وتوليد كود التقرير بنجاح!', 'success');
+          } catch (err) {
+            console.error('Real audit error:', err);
+            showToast('حدث خطأ أثناء مقارنة الصور الحقيقية.', 'error');
+          } finally {
+            setBusy(false);
+          }
+        }, 18);
+      }
+
+      // =======================================================================
+      // 7. Tab Switching & Auto-Scroll Engine
+      // =======================================================================
+      function switchTab(tab) {
+        state.activeTab = tab;
+        const activeCls = 'flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition bg-gradient-to-l from-cyan-500/20 to-indigo-500/20 text-cyan-300 border border-cyan-400/50 shadow-md shadow-cyan-950/40';
+        const idleCls = 'flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition text-slate-400 hover:text-white border border-transparent hover:bg-slate-800/50';
+
+        if (tab === 'sim') {
+          els.tabBtnSim.className = activeCls;
+          els.tabBtnReal.className = idleCls;
+          els.tabBtnSim.setAttribute('aria-selected', 'true');
+          els.tabBtnReal.setAttribute('aria-selected', 'false');
+          els.uploadPanelSim.classList.remove('hidden');
+          els.uploadPanelSim.classList.add('flex');
+          els.uploadPanelReal.classList.add('hidden');
+          els.uploadPanelReal.classList.remove('flex');
+          els.workspaceSim.classList.remove('hidden');
+          els.workspaceReal.classList.add('hidden');
+          updateReportBox(state.simReport);
+        } else {
+          stopAutoScroll();
+          els.tabBtnReal.className = activeCls;
+          els.tabBtnSim.className = idleCls;
+          els.tabBtnReal.setAttribute('aria-selected', 'true');
+          els.tabBtnSim.setAttribute('aria-selected', 'false');
+          els.uploadPanelReal.classList.remove('hidden');
+          els.uploadPanelReal.classList.add('flex');
+          els.uploadPanelSim.classList.add('hidden');
+          els.uploadPanelSim.classList.remove('flex');
+          els.workspaceReal.classList.remove('hidden');
+          els.workspaceSim.classList.add('hidden');
+          updateReportBox(state.realReport);
+        }
+      }
+
+      function stopAutoScroll() {
+        if (!state.autoScrollOn) return;
+        state.autoScrollOn = false;
+        cancelAnimationFrame(state.autoScrollRaf);
+        els.scrollPlayIcon.classList.remove('hidden');
+        els.scrollStopIcon.classList.add('hidden');
+        els.scrollBtnText.textContent = 'تشغيل سكرول تلقائي سريع';
+        els.btnAutoScroll.className = 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 active:scale-95 text-slate-950 font-black text-xs transition shadow-md shadow-cyan-500/20';
+      }
+
+      function autoScrollFrame(ts) {
+        if (!state.autoScrollOn) return;
+        if (!state.autoScrollLastT) state.autoScrollLastT = ts;
+        const dt = Math.min(0.05, (ts - state.autoScrollLastT) / 1000);
+        state.autoScrollLastT = ts;
+
+        const maxY = Math.max(1, els.scrollTestBox.scrollHeight - els.scrollTestBox.clientHeight);
+        state.autoScrollPhase += dt * 5.0;
+        els.scrollTestBox.scrollTop = (0.5 + 0.5 * Math.sin(state.autoScrollPhase)) * maxY;
+        state.autoScrollRaf = requestAnimationFrame(autoScrollFrame);
+      }
+
+      function startAutoScroll() {
+        state.autoScrollOn = true;
+        state.autoScrollLastT = 0;
+        els.scrollPlayIcon.classList.add('hidden');
+        els.scrollStopIcon.classList.remove('hidden');
+        els.scrollBtnText.textContent = 'إيقاف السكرول التلقائي';
+        els.btnAutoScroll.className = 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 active:scale-95 text-slate-950 font-black text-xs transition shadow-md shadow-rose-500/20';
+        cancelAnimationFrame(state.autoScrollRaf);
+        state.autoScrollRaf = requestAnimationFrame(autoScrollFrame);
+      }
+
+      // =======================================================================
+      // 8. Drag-and-Drop & UI Event Listeners Wiring
+      // =======================================================================
+      function wireDropZone(el, onFile) {
+        el.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          el.classList.add('ring-2', 'ring-cyan-400', 'scale-[1.01]');
+        });
+        el.addEventListener('dragleave', () => {
+          el.classList.remove('ring-2', 'ring-cyan-400', 'scale-[1.01]');
+        });
+        el.addEventListener('drop', (e) => {
+          e.preventDefault();
+          el.classList.remove('ring-2', 'ring-cyan-400', 'scale-[1.01]');
+          if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+            onFile(e.dataTransfer.files[0]);
+          }
+        });
+      }
+
+      // Tabs
+      els.tabBtnSim.addEventListener('click', () => switchTab('sim'));
+      els.tabBtnReal.addEventListener('click', () => switchTab('real'));
+
+      // Copy Report Code
+      els.btnCopyCode.addEventListener('click', copyCompactReport);
+
+      // Tab 1 Upload & Sample Reset
+      els.simFileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) loadSimUserFile(e.target.files[0]);
+        e.target.value = '';
+      });
+      wireDropZone(els.simDropZone, loadSimUserFile);
+      els.btnUseSample.addEventListener('click', () => {
+        buildProceduralSampleImage();
+        showToast('تم تحميل الصورة التجريبية الجاهزة.', 'info');
+        runSimulationPipeline();
+      });
+
+      // Debounced auto-update on control changes
+      let debounceTimer = null;
+      function scheduleSimRun(ms = 180) {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(runSimulationPipeline, ms);
+      }
+
+      els.simTrapMode.addEventListener('change', (e) => {
+        state.trapMode = e.target.value;
+        scheduleSimRun(40);
+      });
+      els.simSecretText.addEventListener('input', (e) => {
+        state.secretText = e.target.value;
+        scheduleSimRun(220);
+      });
+      els.simPitch.addEventListener('input', (e) => {
+        state.pitch = parseInt(e.target.value, 10);
+        els.simPitchVal.textContent = `${state.pitch} px`;
+        scheduleSimRun(150);
+      });
+      els.simStrength.addEventListener('input', (e) => {
+        state.strength = parseInt(e.target.value, 10);
+        els.simStrengthVal.textContent = `${state.strength}%`;
+        scheduleSimRun(150);
+      });
+      els.simFbQ1.addEventListener('input', (e) => {
+        state.fbQ1 = parseInt(e.target.value, 10);
+        els.simFbQ1Val.textContent = `${state.fbQ1}%`;
+        scheduleSimRun(180);
+      });
+      els.simThScale.addEventListener('input', (e) => {
+        state.thScale = parseFloat(e.target.value);
+        els.simThScaleVal.textContent = `${state.thScale.toFixed(2)}x`;
+        scheduleSimRun(180);
+      });
+      els.simThQ2.addEventListener('input', (e) => {
+        state.thQ2 = parseInt(e.target.value, 10);
+        els.simThQ2Val.textContent = `${state.thQ2}%`;
+        scheduleSimRun(180);
+      });
+
+      // Tab 1 Action Buttons
+      els.btnRunSim.addEventListener('click', () => {
+        runSimulationPipeline();
+        showToast('تم تحديث الفحص وكود التقرير.', 'success');
+      });
+      els.btnDownloadTrappedPng.addEventListener('click', downloadTrappedPng);
+
+      els.btnToggleMotionPreview.addEventListener('click', () => {
+        state.motionPreview = !state.motionPreview;
+        els.btnToggleMotionPreview.setAttribute('aria-pressed', String(state.motionPreview));
+        if (state.motionPreview) {
+          els.btnToggleMotionPreview.className = 'inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-cyan-500/20 border border-cyan-400/60 text-cyan-300 font-extrabold text-xs sm:text-sm transition';
+          els.motionDot.className = 'w-2.5 h-2.5 rounded-full bg-cyan-400 shadow-[0_0_8px_#22d3ee]';
+        } else {
+          els.btnToggleMotionPreview.className = 'inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs sm:text-sm transition';
+          els.motionDot.className = 'w-2.5 h-2.5 rounded-full bg-slate-500';
+        }
+        renderSimCanvases();
+      });
+
+      // Auto-Scroll Strip Controls
+      els.btnAutoScroll.addEventListener('click', () => {
+        if (state.autoScrollOn) stopAutoScroll();
+        else startAutoScroll();
+      });
+      els.scrollTestBox.addEventListener('wheel', stopAutoScroll, { passive: true });
+      els.scrollTestBox.addEventListener('touchstart', stopAutoScroll, { passive: true });
+
+      // Tab 2 Real Audit Upload Slots (1, 2, 3)
+      [1, 2, 3].forEach((n) => {
+        const input = document.getElementById(`realFile${n}`);
+        const slot = document.getElementById(`realSlot${n}`);
+        input.addEventListener('change', (e) => {
+          if (e.target.files && e.target.files[0]) loadRealSlotFile(n, e.target.files[0]);
+          e.target.value = '';
+        });
+        wireDropZone(slot, (f) => loadRealSlotFile(n, f));
+      });
+      els.btnRealClear.addEventListener('click', clearRealSlots);
+      els.btnRunRealAudit.addEventListener('click', runRealAudit);
+
+      els.btnHeatF1.addEventListener('click', () => {
+        state.realHeatMode = 'F1';
+        renderRealHeatmap();
+      });
+      els.btnHeatTH.addEventListener('click', () => {
+        state.realHeatMode = 'TH';
+        renderRealHeatmap();
+      });
+
+      // =======================================================================
+      // 9. Bootstrap on Load
+      // =======================================================================
+      async function init() {
+        try {
+          if (document.fonts && document.fonts.ready) {
+            await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 700))]);
+          }
+        } catch (_) {}
+        buildProceduralSampleImage();
+        await runSimulationPipeline();
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
