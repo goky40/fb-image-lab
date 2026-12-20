@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d11">
+<title>اختبار المقاس الحقيقي — fb-image-lab</title>
+<style>
+  :root{
+    --bg:#0b0d11; --panel:#14171d; --line:#242a33; --fg:#e9edf2; --dim:#8b95a3;
+    --ok:#3ddc84; --warn:#f5a524;
+  }
+  *{box-sizing:border-box}
+  html{overflow-x:hidden}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--fg);
+    font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;
+    -webkit-text-size-adjust:100%;}
+  body{padding:14px 12px calc(24px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto;overflow-x:hidden}
+  h1{font-size:19px;margin:0 0 8px;font-weight:800}
+  .lead{font-size:15px;line-height:1.8;color:#dfe6ee;margin:0;overflow-wrap:break-word}
+  .stage{display:flex;justify-content:center;align-items:center;margin:16px 0 10px;min-height:100px}
+  canvas{display:block;max-width:100%;background:#000;box-shadow:0 0 0 1px var(--line)}
+  .readout{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0 14px;
+    font-variant-numeric:tabular-nums}
+  .chip{background:var(--panel);border:1px solid var(--line);border-radius:999px;
+    padding:6px 11px;font-size:12px;color:var(--dim);white-space:nowrap}
+  .chip b{color:var(--fg);font-weight:700}
+  .chip.ok{border-color:rgba(61,220,132,.45)} .chip.ok b{color:var(--ok)}
+  .chip.warn{border-color:rgba(245,165,36,.55)} .chip.warn b{color:var(--warn)}
+  .group{margin:12px 0 0}
+  .group .lbl{font-size:12px;color:var(--dim);margin:0 2px 7px}
+  .row{display:flex;flex-wrap:wrap;gap:8px}
+  button{font:inherit;font-size:14px;padding:11px 14px;min-height:44px;border-radius:11px;
+    background:var(--panel);color:var(--fg);border:1px solid var(--line);cursor:pointer;
+    -webkit-tap-highlight-color:transparent;touch-action:manipulation}
+  button.on{background:#1d3a5c;border-color:#3d6f9f;color:#fff}
+  button:active{opacity:.85}
+  .note{margin-top:18px;font-size:12px;line-height:1.8;color:var(--dim)}
+  .note code{color:#b9c4d2;direction:ltr;display:inline-block}
+</style>
+</head>
+<body>
+  <h1>اختبار المقاس الحقيقي</h1>
+  <p class="lead">خلي تكبير المتصفح ١٠٠٪ وبص على الصورة من مسافة عادية، المفروض تشوف الكلمة.<br>
+  خد سكرين شوت للصفحة وشوف الصورة في السكرين شوت.<br>
+  جرّب أزرار المقاس اللي تحت وشوف الكلمة بتحصلها إيه.</p>
+
+  <div class="stage" id="stage"><canvas id="cv"></canvas></div>
+
+  <div class="readout">
+    <span class="chip">دقة الشاشة <b id="rDpr">-</b></span>
+    <span class="chip">الرسم <b id="rDraw">-</b></span>
+    <span class="chip">عرض الصورة <b id="rCss">-</b></span>
+    <span class="chip">بكسل داخلي <b id="rPx">-</b></span>
+    <span class="chip" id="rMapChip">١ بكسل صورة = <b id="rMap">-</b> بكسل شاشة</span>
+  </div>
+
+  <div class="group">
+    <p class="lbl">دقة الشاشة اللي رسمت عليها الصورة</p>
+    <div class="row" id="rowDpr">
+      <button data-dpr="auto" class="on">زي جهازي</button>
+      <button data-dpr="2">٢</button>
+      <button data-dpr="3">٣</button>
+    </div>
+  </div>
+
+  <div class="group">
+    <p class="lbl">المقاس</p>
+    <div class="row" id="rowScale">
+      <button data-scale="1" class="on">١٠٠٪</button>
+      <button data-scale="0.9">٩٠٪</button>
+      <button data-scale="0.73">٧٣٪</button>
+      <button data-scale="1.3">١٣٠٪</button>
+      <button data-scale="fit">على قد الشاشة</button>
+    </div>
+  </div>
+
+  <div class="group">
+    <p class="lbl">القص من النص</p>
+    <div class="row" id="rowCrop">
+      <button data-crop="0" class="on">من غير قص</button>
+      <button data-crop="0.05">٥٪</button>
+      <button data-crop="0.1">١٠٪</button>
+      <button data-crop="0.2">٢٠٪</button>
+      <button data-crop="half">نص دورة</button>
+    </div>
+  </div>
+
+  <div class="group">
+    <p class="lbl">النمط</p>
+    <div class="row" id="rowMode">
+      <button data-mode="HV" class="on">خطوط أفقية ورأسية</button>
+      <button data-mode="MOIRE">خطوط قطرية</button>
+    </div>
+  </div>
+
+  <div class="group">
+    <p class="lbl">المسافة بين الخطوط (بكسل شاشة)</p>
+    <div class="row" id="rowPitch">
+      <button data-pitch="2">٢</button>
+      <button data-pitch="3" class="on">٣</button>
+      <button data-pitch="4">٤</button>
+      <button data-pitch="5">٥</button>
+      <button data-pitch="6">٦</button>
+    </div>
+  </div>
+
+  <p class="note">الأرقام فوق بتتقاس من الشاشة نفسها. لو مكتوب <code>1.00</code> يبقى كل بكسل في الصورة واخد بكسل واحد على الشاشة، وده الوضع الوحيد اللي المفروض تشوف فيه الكلمة. أي رقم غير كده معناه إن الصورة بتتكبر أو بتتصغر.</p>
+
+<script>
+(function(){
+  "use strict";
+  var cv=document.getElementById('cv');
+  var ctx=cv.getContext('2d');
+  var stage=document.getElementById('stage');
+
+  var S={ scale:1, scaleMode:'fixed', crop:0, cropHalf:false, mode:'HV', pitch:3,
+          strength:55, text:'الأصلي', dprMode:'auto' };
+  var BASE=0, fullCanvas=null;
+
+  function realDpr(){ return window.devicePixelRatio||1; }
+  function drawDpr(){ return S.dprMode==='auto' ? realDpr() : parseFloat(S.dprMode); }
+
+  function buildTextMask(w,h,text){
+    var mc=document.createElement('canvas'); mc.width=w; mc.height=h;
+    var m=mc.getContext('2d',{willReadFrequently:true});
+    m.fillStyle='#000'; m.fillRect(0,0,w,h);
+    var safe=(text||'الأصلي').trim()||'الأصلي';
+    m.direction=/[\u0600-\u06FF]/.test(safe)?'rtl':'ltr';
+    m.textAlign='center'; m.textBaseline='middle'; m.fillStyle='#fff'; m.strokeStyle='#fff'; m.lineJoin='round';
+    var fs=Math.round(h*0.38);
+    m.font='900 '+fs+'px system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif';
+    var tw=m.measureText(safe).width;
+    if(tw>w*0.82){ fs=Math.max(24,Math.floor(fs*((w*0.82)/tw)));
+      m.font='900 '+fs+'px system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif'; }
+    m.lineWidth=Math.max(3,Math.round(fs*0.05));
+    m.strokeText(safe,w/2,h/2); m.fillText(safe,w/2,h/2);
+    var raw=m.getImageData(0,0,w,h).data;
+    var mask=new Uint8Array(w*h);
+    for(var i=0;i<w*h;i++) mask[i]=raw[i<<2]>127?1:0;
+    return mask;
+  }
+
+  function applyTrap(w,h,mask,mode,p,strengthPct){
+    var out=document.createElement('canvas'); out.width=w; out.height=h;
+    var oc=out.getContext('2d',{willReadFrequently:true});
+    var img=oc.createImageData(w,h), d=img.data;
+    var amp=Math.round((strengthPct/100)*108);
+    var baseLevel=26;
+    var safeBase=amp+(baseLevel/255)*(255-2*amp);
+    for(var y=0;y<h;y++){
+      var row=y*w;
+      var hWave=((Math.floor(y/p)&1)?1:-1);
+      for(var x=0;x<w;x++){
+        var pi=row+x, idx=pi<<2, wave;
+        if(mode==='MOIRE'){
+          var bit=Math.floor((x+y)/p)&1;
+          wave=(mask[pi]?(1-bit):bit)?1:-1;
+        }else{
+          wave=mask[pi]?((Math.floor(x/p)&1)?1:-1):hWave;
+        }
+        var v=safeBase+wave*amp;
+        v=v<0?0:(v>255?255:v);
+        d[idx]=v; d[idx+1]=v; d[idx+2]=v; d[idx+3]=255;
+      }
+    }
+    oc.putImageData(img,0,0);
+    return out;
+  }
+
+  function cssBaseWidth(){
+    var w=stage.clientWidth||document.documentElement.clientWidth||360;
+    if(w>560) w=560;
+    if(w<220) w=220;
+    return w;
+  }
+
+  function render(){
+    var dpr=drawDpr();
+    var n=Math.round(cssBaseWidth()*dpr);
+    if(n<240) n=240;
+    if(n>1500) n=1500;
+    if(n!==BASE || !fullCanvas){
+      BASE=n;
+      var mask=buildTextMask(BASE,BASE,S.text);
+      fullCanvas=applyTrap(BASE,BASE,mask,S.mode,S.pitch,S.strength);
+    }
+
+    var sx=0, sy=0, sw=BASE, sh=BASE;
+    if(S.cropHalf){
+      var off=Math.round(S.pitch/2);
+      sx=off; sy=off; sw=BASE-off; sh=BASE-off;
+    }else if(S.crop>0){
+      var c=Math.round(BASE*S.crop);
+      sx=c; sy=c; sw=BASE-2*c; sh=BASE-2*c;
+    }
+
+    cv.width=sw; cv.height=sh;
+    ctx.imageSmoothingEnabled=false;
+    ctx.drawImage(fullCanvas,sx,sy,sw,sh,0,0,sw,sh);
+
+    var nativeCss=sw/dpr;
+    var scale=(S.scaleMode==='fit')?(cssBaseWidth()/nativeCss):S.scale;
+    cv.style.width=(nativeCss*scale)+'px';
+    cv.style.height=((sh/dpr)*scale)+'px';
+
+    updateReadout(dpr, nativeCss*scale, sw);
+  }
+
+  function updateReadout(dpr, cssW, sw){
+    var rd=realDpr();
+    document.getElementById('rDpr').textContent=rd.toFixed(rd%1?2:0);
+    document.getElementById('rDraw').textContent=dpr.toFixed(dpr%1?2:0);
+    document.getElementById('rCss').textContent=Math.round(cssW)+' CSS';
+    document.getElementById('rPx').textContent=sw;
+    var eff=cssW*rd/sw;
+    var chip=document.getElementById('rMapChip');
+    document.getElementById('rMap').textContent=eff.toFixed(2);
+    chip.className='chip '+(Math.abs(eff-1)<0.005?'ok':'warn');
+  }
+
+  function markRow(id,btn){
+    var row=document.getElementById(id);
+    for(var i=0;i<row.children.length;i++) row.children[i].classList.remove('on');
+    btn.classList.add('on');
+  }
+  function bind(id,fn){
+    document.getElementById(id).addEventListener('click',function(e){
+      var b=e.target.closest?e.target.closest('button'):null;
+      if(!b) return;
+      markRow(id,b); fn(b); render();
+    });
+  }
+
+  bind('rowDpr',function(b){ S.dprMode=b.getAttribute('data-dpr'); BASE=0; });
+  bind('rowScale',function(b){
+    var v=b.getAttribute('data-scale');
+    if(v==='fit'){S.scaleMode='fit';} else {S.scaleMode='fixed';S.scale=parseFloat(v);}
+  });
+  bind('rowCrop',function(b){
+    var v=b.getAttribute('data-crop');
+    S.cropHalf=(v==='half'); S.crop=S.cropHalf?0:parseFloat(v);
+  });
+  bind('rowMode',function(b){ S.mode=b.getAttribute('data-mode'); BASE=0; });
+  bind('rowPitch',function(b){ S.pitch=parseInt(b.getAttribute('data-pitch'),10); BASE=0; });
+
+  var lastDpr=realDpr();
+  function onResize(){
+    var d=realDpr();
+    if(Math.abs(d-lastDpr)>0.01){ lastDpr=d; BASE=0; }
+    render();
+  }
+  window.addEventListener('resize',onResize);
+  window.addEventListener('orientationchange',function(){ setTimeout(onResize,350); });
+
+  var q=new URLSearchParams(location.search);
+  if(q.get('mode')) S.mode=q.get('mode');
+  if(q.get('pitch')) S.pitch=parseInt(q.get('pitch'),10)||3;
+  if(q.get('dpr')) S.dprMode=q.get('dpr');
+  if(q.get('scale')){ if(q.get('scale')==='fit'){S.scaleMode='fit';} else {S.scale=parseFloat(q.get('scale'))||1;} }
+  if(q.get('crop')){ if(q.get('crop')==='half'){S.cropHalf=true;} else {S.crop=parseFloat(q.get('crop'))||0;} }
+
+  render();
+})();
+</script>
+</body>
+</html>
